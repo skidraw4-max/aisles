@@ -706,6 +706,18 @@ Also check Judge: null≠0; no unsupported causal/trend/tech leaps; peer≠evide
       };
     },
 
+    async domainOpinion(persona, evidence) {
+      const system = `너는 AIsle 분야 참고 위원이다. 다섯 위원의 점수를 바꾸지 마라. 분야 의견만 한국어로 적는다.
+볼 내용: ${persona.looksAt}
+단정 금지: ${persona.avoids}
+EvidencePack에 없는 수치, 원인, 효과를 만들지 마라. JSON만 출력.`;
+      const user = `EvidencePack:\n${evidenceBlock(evidence)}\n\nReturn JSON: { "opinion": string }`;
+      const res = await geminiJson(key, system, user);
+      if (!res.ok) throw new Error(res.error);
+      const opinion = asString((res.parsed as { opinion?: unknown }).opinion, `${persona.name} 분야 참고`);
+      return { personaId: persona.id, name: persona.name, opinion };
+    },
+
     async chairman(
       evidence,
       independent,
@@ -715,6 +727,7 @@ Also check Judge: null≠0; no unsupported causal/trend/tech leaps; peer≠evide
       claimCalibrations,
       evidenceSemantics,
       semanticJudgments,
+      domainOpinion,
     ): Promise<FinalReport> {
       const revs = revisions ?? [];
       const cals = claimCalibrations ?? [];
@@ -755,7 +768,7 @@ unsupportedHypothesisClaims, directlySupportedClaims, supportedInferences, weakL
 calibrationRevisionFindings, evidenceSemanticsFindings, semanticJudgeFindings, semanticRisks,
 revisionSummary { unchanged, partial, full, confidenceShifts, claimSofteningFromEvidenceGap, herdingRisks }.
 crossSourceDivergences = GA≠DB style observations only (never root-cause labels).
-needsFurtherVerification holds verification tasks (no separate verificationTasks field).${juryUserAddon(evidence, 'chairman')}${isJuryMode(evidence) ? `\nJury proposal inputs (compact):\n${JSON.stringify(juryChairmanInputs(independent, debate, revs))}` : ''}`;
+needsFurtherVerification holds verification tasks (no separate verificationTasks field).${juryUserAddon(evidence, 'chairman')}${isJuryMode(evidence) ? `\nJury proposal inputs (compact):\n${JSON.stringify(juryChairmanInputs(independent, debate, revs))}` : ''}${domainOpinion ? `\n\nDomain reference (not EvidencePack and not peer evidence; do not raise support from it):\n${domainOpinion.name}: ${domainOpinion.opinion}` : ''}`;
       const res = await geminiJson(key, system, user);
       if (!res.ok) throw new Error(res.error);
       const o = res.parsed as Record<string, unknown>;

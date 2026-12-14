@@ -10,6 +10,8 @@ import {
   formatMeasuredValue,
   PRODUCT_NAV,
   projectAudit,
+  countConnectionStatuses,
+  countImprovementStatuses,
   projectDashboard,
   projectTraceLineage,
   SHELL_EMPTY,
@@ -53,6 +55,8 @@ test('product shell keeps tenant rows and does not invent empty counts', () => {
   assert.equal(empty.services, '0');
   assert.equal(empty.evidence, '0');
   assert.equal(empty.reviews, '0');
+  assert.equal(empty.latestReviewId, null);
+  assert.equal(board.latestReviewId, 'review-a');
   assert.equal(empty.openImprovements, '0');
   assert.equal(empty.activity.length, 0);
   assert.equal(projectDashboard(null).available, false);
@@ -61,6 +65,27 @@ test('product shell keeps tenant rows and does not invent empty counts', () => {
   assert.equal(SHELL_EMPTY.reviews, 'No reviews yet');
   assert.equal(SHELL_EMPTY.improvements, 'No improvement tasks yet');
   assert.equal(SHELL_EMPTY.audit, 'No audit events yet');
+});
+
+test('home counts separate remaining improvement work from connection health', () => {
+  assert.deepEqual(
+    countImprovementStatuses([
+      { status: 'OPEN' },
+      { status: 'OPEN' },
+      { status: 'HANDED_OFF' },
+      { status: 'COMPLETED' },
+      { status: 'GATED' },
+    ]),
+    { open: 2, handedOff: 1, gated: 1, needsApproval: 0, remaining: 4 },
+  );
+  assert.deepEqual(
+    countConnectionStatuses([
+      { status: 'CONNECTED' },
+      { status: 'CONNECTED' },
+      { status: 'DISCONNECTED' },
+    ]),
+    { total: 3, listed: [{ status: 'CONNECTED', count: 2 }, { status: 'DISCONNECTED', count: 1 }] },
+  );
 });
 
 test('measured zero stays distinct from a missing measurement', () => {

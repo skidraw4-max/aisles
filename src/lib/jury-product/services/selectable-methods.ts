@@ -19,14 +19,14 @@ export function defaultSelectableMethodFlags(): SelectableMethodFlags {
 const READONLY_ACCOUNT: SelectableMethod = {
   value: 'READ_ONLY_ACCOUNT',
   label: '읽기 전용 계정 로그인',
-  description: '고객이 만든 읽기 전용 계정으로 화면을 관찰해요.',
+  description: '서비스에 로그인할 수 있는 읽기 전용 계정을 다음 화면에서 입력해요. Jury는 그 계정으로 화면만 관찰해요.',
 };
 
 export function selectableAccessMethods(flags: SelectableMethodFlags = defaultSelectableMethodFlags()): SelectableMethod[] {
   const out: SelectableMethod[] = [];
   if (flags.readonlyAccount) out.push(READONLY_ACCOUNT);
   if (flags.ga4Viewer) {
-    out.push({ value: 'GA4_VIEWER', label: 'GA4 보기 권한 초대', description: 'GA4 속성에 Jury 서비스 계정을 뷰어로 초대해요.' });
+    out.push({ value: 'GA4_VIEWER', label: 'GA4 보기 권한 초대', description: 'GA4 속성에 Jury 서비스 계정을 보기 권한으로 초대해요.' });
   }
   return out;
 }

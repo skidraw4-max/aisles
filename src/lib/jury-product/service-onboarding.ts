@@ -12,6 +12,7 @@ import { containsSecret } from './agent-execution';
 import type { JuryConsoleView } from './console-view';
 import { planServiceTarget, runMockDiscovery, runScopeDecision, type DiscoveryFailure, type DiscoveryTx } from './discovery';
 import { JURY_INTERACTIVE_TRANSACTION } from './persistence-diagnostic';
+import { connectionKindFor } from './service-link';
 import { isGithubInstallationConnection } from './services/github/onboarding-discovery';
 import {
   JURY_ACCESS_METHODS,
@@ -33,7 +34,7 @@ async function openTx<T>(
 
 export const MOCK_ONBOARDING_ADAPTER = 'mock';
 
-export const ONBOARDING_EMPTY_SCOPES = 'No access scopes proposed.';
+export const ONBOARDING_EMPTY_SCOPES = '아직 제안된 접근 범위가 없어요.';
 
 export const MOCK_ONBOARDING_SERVICE = {
   adapterKey: MOCK_ONBOARDING_ADAPTER,
@@ -183,12 +184,25 @@ export async function persistServiceOnboarding(
       };
     }
     const id = command.allocateId?.() ?? randomUUID();
+    const serviceId = randomUUID();
+    const kind = connectionKindFor({ serviceKey: planned.connection.serviceKey, accessMethod: planned.connection.accessMethod });
+    await tx.juryService.create({
+      data: {
+        id: serviceId,
+        tenantId: actor.tenantId,
+        displayName: planned.connection.displayName,
+        createdAt: new Date(now),
+        updatedAt: new Date(now),
+      },
+    });
     await tx.juryServiceConnection.create({
       data: {
         id,
         tenantId: actor.tenantId,
+        serviceId,
         serviceKey: planned.connection.serviceKey,
         displayName: planned.connection.displayName,
+        connectionKind: kind,
         accessMethod: planned.connection.accessMethod,
         status: planned.connection.status,
         credentialRef: screened.credentialRef,

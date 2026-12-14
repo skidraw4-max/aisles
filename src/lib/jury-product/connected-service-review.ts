@@ -23,6 +23,7 @@ import { finishReviewAttempt, startReviewAttempt } from './review-tracking';
 import { isStaleRunningReview } from './review-stale';
 import { recordReviewAudit } from './review-audit';
 import { compareWithPrevious } from './review-compare';
+import { sendReviewCompletionNotice } from './review-completion-notice';
 import {
   JURY_CLAIM_STRENGTHS,
   JURY_CORE_CONTRACT_VERSION,
@@ -70,7 +71,8 @@ export type ConnectedReviewFailure =
   | 'REVIEW_ALREADY_EXISTS'
   | 'DECISION_NOT_IN_CONTRACT'
   | 'CORE_READING_REJECTED'
-  | 'PERSISTENCE_FAILED';
+  | 'PERSISTENCE_FAILED'
+  | 'PASS_REQUIRED';
 
 export type CollectionCommand = {
   actor: JuryActor;
@@ -525,6 +527,12 @@ async function markReviewFailed(
     where: { id: requestId, tenantId, status: 'RUNNING' },
     data: { status: 'FAILED', ...(audit ? { failureReason: audit.failureReason } : {}) },
   });
+  try {
+    const { reviewChargeReady, releaseReviewCharge } = await import('./review-credit-store');
+    if (await reviewChargeReady()) await releaseReviewCharge(prisma, tenantId, requestId);
+  } catch (error) {
+    notePersistenceFailure('review.charge.release', error);
+  }
   // RM-08: terminal audit event for failed reviews (best-effort; STARTED is written in the claim tx).
   if (audit) {
     await recordReviewAudit(prisma, {
@@ -608,6 +616,7 @@ async function connectedServiceReview(
     return { ok: false, reason: 'TENANT_MISMATCH' };
   }
   if (projection.periodWithheld || projection.issues.length > 0) return { ok: false, reason: 'PROJECTION_FAILED' };
+  let reviewDomain: { id: string; name: string; looksAt: string; avoids: string } | null = null;
 
   // A stored result without the improvementProposals key (pre-proposals / LEGACY) is never reused: the review runs fresh
   // under a second deterministic id (JuryReviewResult.reviewRequestId is unique, so the old row stays untouched).
@@ -615,7 +624,12 @@ async function connectedServiceReview(
     ? [sha([actor.tenantId, evidence.id, 'FULL_REVIEW', '']), sha([actor.tenantId, evidence.id, 'FULL_REVIEW', 'proposals'])]
     : [sha([actor.tenantId, evidence.id, 'FULL_REVIEW', ''])];
   let requestId = requestIds[0];
+  const { reviewChargeReady, reserveReviewCharge, commitReviewCharge } = await import('./review-credit-store');
+  const chargeReady = await reviewChargeReady();
   const claimed = await prisma.$transaction(async (tx) => {
+    const { domainPersonaReady, resolvedDomainForConnection } = await import('./domain-persona-store');
+    reviewDomain = await resolvedDomainForConnection(tx, actor.tenantId, connection.id);
+    const domainReady = await domainPersonaReady(tx);
     await tx.$queryRaw(Prisma.sql`SELECT id FROM "JuryServiceConnection" WHERE id = ${connection.id} AND "tenantId" = ${actor.tenantId} FOR UPDATE`);
     let existing: Awaited<ReturnType<typeof tx.juryReviewRequest.findFirst<{ where: { id: string }; include: { result: true } }>>> = null;
     for (const [index, id] of requestIds.entries()) {
@@ -626,16 +640,27 @@ async function connectedServiceReview(
       });
       const result = existing?.result && existing.result.tenantId === actor.tenantId ? existing.result : null;
       if (result && (hasProposalsKey(result.finalSurface) || index === requestIds.length - 1)) {
+        if (chargeReady) await commitReviewCharge(tx, actor.tenantId, requestId);
         return { kind: 'reused' as const, resultId: result.id, decision: result.expectedDecision };
       }
       if (!result) break;
     }
     // I-048: a RUNNING row left behind by a killed function (no update for >330s) is retryable like FAILED.
     const stale = existing ? isStaleRunningReview(existing.status, existing.updatedAt, Date.now()) : false;
+    if (existing && existing.status !== 'FAILED' && !stale) return { kind: 'busy' as const };
+    if (chargeReady) {
+      const reserved = await reserveReviewCharge(tx, { tenantId: actor.tenantId, reviewRequestId: requestId, now: new Date() });
+      if (!reserved.ok) return { kind: 'pass-required' as const, reason: 'PASS_REQUIRED' as const };
+    }
     if (existing && (existing.status === 'FAILED' || stale)) {
       const reclaimed = await tx.juryReviewRequest.updateMany({
         where: { id: requestId, tenantId: actor.tenantId, status: existing.status, updatedAt: existing.updatedAt },
-        data: { status: 'RUNNING', failureReason: null, updatedAt: new Date() },
+        data: {
+          status: 'RUNNING',
+          failureReason: null,
+          updatedAt: new Date(),
+          ...(domainReady ? { domainPersonaId: reviewDomain?.id ?? null } : {}),
+        },
       });
       if (reclaimed.count !== 1) return { kind: 'busy' as const };
       await tx.juryAuditEvent.create({ data: reviewStartedAudit(actor.userId, actor.tenantId, evidence, requestId) });
@@ -652,6 +677,7 @@ async function connectedServiceReview(
         mode: 'AISLE_SELF',
         status: 'RUNNING',
         coreRootDir: JURY_PRODUCT_DATA_ROOT,
+        ...(domainReady ? { domainPersonaId: reviewDomain?.id ?? null } : {}),
         requestedByUserId: actor.userId,
       },
     });
@@ -661,6 +687,7 @@ async function connectedServiceReview(
     return { kind: 'claimed' as const };
   }, JURY_INTERACTIVE_TRANSACTION);
   if (claimed.kind === 'busy') return { ok: false, reason: 'REVIEW_ALREADY_EXISTS' };
+  if (claimed.kind === 'pass-required') return { ok: false, reason: 'PASS_REQUIRED' };
   if (claimed.kind === 'reused') {
     if (!(JURY_DECISIONS as readonly string[]).includes(claimed.decision)) {
       return { ok: false, reason: 'DECISION_NOT_IN_CONTRACT' };
@@ -719,6 +746,7 @@ async function connectedServiceReview(
       rootDir: JURY_PRODUCT_DATA_ROOT,
       evidence: screenAuditFindings ? { ...projection.pack, screenAuditFindings } : projection.pack,
       trace,
+      domainPersona: reviewDomain,
     });
   } catch {
     return fail('REVIEW_NOT_EXECUTED');
@@ -777,6 +805,7 @@ async function connectedServiceReview(
         where: { id: requestId },
         data: { status: 'COMPLETED' satisfies JuryReviewStatus },
       });
+      if (chargeReady) await commitReviewCharge(tx, actor.tenantId, requestId);
       await tx.juryAuditEvent.create({
         data: {
           id: randomUUID(),
@@ -816,6 +845,7 @@ async function connectedServiceReview(
     return fail('PERSISTENCE_FAILED', reading.boardRunId);
   }
   await finishAttempt('COMPLETED', null, reading.boardRunId);
+  await sendReviewCompletionNotice({ userId: actor.userId, reviewId: resultId, reused: false }).catch(() => undefined);
   return { ok: true, reused: false, requestId, resultId, decision, status: 'COMPLETED' };
   };
   if (background) {

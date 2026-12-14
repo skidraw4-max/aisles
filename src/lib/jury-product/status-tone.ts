@@ -7,9 +7,9 @@ import { userLabel } from './ui-labels';
 export type StatusTone = 'pass' | 'fail' | 'partial' | 'blocked' | 'error' | 'running' | 'deleted' | 'neutral' | 'info';
 
 const TONES: Record<Exclude<StatusTone, 'info'>, readonly string[]> = {
-  pass: ['PASS', 'PASSED', 'CONNECTED', 'ACTIVE', 'COMPLETED', 'COMPLETE', 'APPROVED', 'HEALTHY', 'READY', 'ACCEPTED', 'EXECUTED', 'REVIEWED', 'LAST_RESULT_AVAILABLE', 'SUPPORTED'],
-  fail: ['FAIL', 'FAILED', 'REVOKED', 'REJECTED', 'REVISION_REQUIRED'],
-  partial: ['PARTIAL', 'DEGRADED', 'ACTION_REQUIRED', 'ATTENTION', 'LIMITED', 'PROPOSED', 'GATED', 'WARN'],
+  pass: ['PASS', 'PASSED', 'CONNECTED', 'ACTIVE', 'COMPLETED', 'COMPLETE', 'APPROVED', 'HEALTHY', 'READY', 'ACCEPTED', 'EXECUTED', 'REVIEWED', 'LAST_RESULT_AVAILABLE', 'SUPPORTED', 'ACCEPT', 'DONE'],
+  fail: ['FAIL', 'FAILED', 'REVOKED', 'REJECTED', 'REVISION_REQUIRED', 'REWORD'],
+  partial: ['PARTIAL', 'DEGRADED', 'ACTION_REQUIRED', 'ATTENTION', 'LIMITED', 'PROPOSED', 'GATED', 'WARN', 'VERIFY', 'OPEN'],
   blocked: ['BLOCKED', 'LOCKED', 'EXPIRED', 'CANCELLED'],
   error: ['ERROR'],
   running: ['RUNNING', 'IN_PROGRESS', 'CONNECTING', 'CONFIGURING', 'DISCOVERING', 'DISCOVERY_PENDING', 'QUEUED', 'PENDING', 'WAITING'],

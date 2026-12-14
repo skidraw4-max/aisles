@@ -161,6 +161,9 @@ export type JuryServiceConnection = {
   status: JuryConnectionStatus;
   /** Key into an encrypted secret store. Not the token or password. */
   credentialRef?: string;
+  serviceId?: string;
+  connectionKind?: 'GITHUB' | 'SCREEN' | 'OTHER';
+  accessUrl?: string;
   createdByUserId?: string;
   createdAt: string;
   updatedAt: string;
@@ -248,6 +251,8 @@ type JuryReviewRequestBase = {
   /** Product runs use JURY_PRODUCT_DATA_ROOT, not data/ai-review-board. */
   coreRootDir: typeof JURY_PRODUCT_DATA_ROOT;
   requestedByUserId?: string;
+  /** Catalog id chosen when this review started. Omitted when no domain member ran. */
+  domainPersonaId?: string | null;
   /** RM-01 stored source; omitted when UNKNOWN_LEGACY or not loaded. Display only (AGG-01). */
   resultSource?: 'REAL_MODEL' | 'MOCK' | 'FIXTURE' | 'VERIFIED_REAL';
   /** RM-01 stored failure reason; display only. */
@@ -289,6 +294,8 @@ export type JuryFinalSurface = {
   disputedPoints?: string[];
   memberOpinions?: JuryMemberOpinion[];
   memberOpinionsOmitted?: 'SECRET' | null;
+  /** Domain reference opinion. Absent when the review used five members only. */
+  domainOpinion?: { personaId: string; name: string; opinion: string } | null;
   /** I-091: Jury improvement proposals. Absent on results stored before I-091. */
   improvementProposals?: JuryImprovementProposal[];
   improvementProposalsOmitted?: 'SECRET' | null;

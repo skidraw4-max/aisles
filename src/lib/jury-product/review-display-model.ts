@@ -376,6 +376,13 @@ export type ReviewDisplaySummary = {
   withWarnings: number;
 };
 
+const ATTENTION_IGNORED = new Set<DisplayFlag>(['UNKNOWN_SOURCE', 'NON_REAL_SOURCE', 'PARTIAL_CONFIRMATION']);
+
+/** Home “확인이 필요한 결과” and the reviews attention filter share this rule. */
+export function displayNeedsAttention(flags: readonly DisplayFlag[]): boolean {
+  return flags.some((flag) => !ATTENTION_IGNORED.has(flag));
+}
+
 export function summarizeDisplayModels(models: readonly ReviewDisplayModel[]): ReviewDisplaySummary {
   return {
     total: models.length,
@@ -383,9 +390,7 @@ export function summarizeDisplayModels(models: readonly ReviewDisplayModel[]): R
     realUnverified: models.filter((m) => m.source.value === 'REAL_MODEL').length,
     nonReal: models.filter((m) => m.source.value === 'MOCK' || m.source.value === 'FIXTURE').length,
     unknownSource: models.filter((m) => m.source.value === 'UNKNOWN_LEGACY').length,
-    withWarnings: models.filter((m) =>
-      m.flags.some((f) => f !== 'UNKNOWN_SOURCE' && f !== 'NON_REAL_SOURCE' && f !== 'PARTIAL_CONFIRMATION'),
-    ).length,
+    withWarnings: models.filter((m) => displayNeedsAttention(m.flags)).length,
   };
 }
 

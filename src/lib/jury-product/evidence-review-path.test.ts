@@ -14,7 +14,6 @@ test('I-029: connected-collection evidence uses the service-page path (no claim 
   assert.match(CONNECTED_EVIDENCE_REVIEW_NOTICE, /서비스 화면/);
 });
 
-test('I-029 (t449u): notice states when the service-page button exists (collection AVAILABLE, no running review)', () => {
-  assert.match(CONNECTED_EVIDENCE_REVIEW_NOTICE, /수집이 완료되고 실행 중인 심사가 없을 때/);
-  assert.match(CONNECTED_EVIDENCE_REVIEW_NOTICE, /주장 검증은 직접 입력 자료에서만/);
+test('I-029 (t449u): connected evidence points to the service page and keeps claim checks on declared intake', () => {
+  assert.equal(CONNECTED_EVIDENCE_REVIEW_NOTICE, '이 자료는 서비스 화면에서 심사해요. 주장 검증은 직접 입력한 자료에서만 할 수 있어요.');
 });

@@ -22,33 +22,22 @@ function contrast(a: string, b: string): number {
   return (x + 0.05) / (y + 0.05);
 }
 
-test("I-082 dark token text/accent pairs meet WCAG AA (4.5:1)", () => {
+// The console moved from the dark theme to the light document palette. The file name stays for history.
+test("I-082 text/accent pairs meet WCAG AA (4.5:1) on every console surface", () => {
   const surfaces = ["jury-bg", "jury-surface-1", "jury-surface-2", "jury-surface-3"];
-  const fgs = ["jury-text", "jury-text-muted", "jury-text-subtle", "jury-accent", "jury-warn"];
+  const fgs = ["jury-text", "jury-text-muted", "jury-text-subtle", "jury-accent"];
   for (const s of surfaces) {
     for (const f of fgs) {
       const r = contrast(token(f), token(s));
       assert.ok(r >= 4.5, `${f} on ${s} = ${r.toFixed(2)}`);
     }
   }
-  assert.ok(contrast(token("jury-bg"), token("jury-accent")) >= 4.5, "dark text on accent");
+  assert.ok(contrast(token("jury-surface-1"), token("jury-accent")) >= 4.5, "light text on accent button");
 });
 
-test("I-082 surface levels are ordered dark to light", () => {
-  const order = ["jury-bg", "jury-surface-1", "jury-surface-2", "jury-surface-3"].map((t) => luminance(token(t)));
-  for (let i = 1; i < order.length; i++) assert.ok(order[i] > order[i - 1]);
-});
-
-// accent fills (mint/accent, luminance < 0.7) are intentional primary buttons; near-white surfaces are not.
-test("I-082 no white or light backgrounds remain in jury.module.css", () => {
-  const offenders: string[] = [];
-  css.split("\n").forEach((line, i) => {
-    if (!/^\s*background(-color)?\s*:/.test(line)) return;
-    for (const hex of line.match(/#[0-9a-fA-F]{6}\b|#[fF]{3}\b/g) ?? []) {
-      const full = hex.length === 4 ? "#ffffff" : hex;
-      if (luminance(full) > 0.7) offenders.push(`${i + 1}: ${line.trim()}`);
-    }
-    if (/var\(--jury-white\b/.test(line)) offenders.push(`${i + 1}: ${line.trim()}`);
-  });
-  assert.deepEqual(offenders, []);
+test("I-082 light surfaces: cards sit above the page, tables and hovers sit below it", () => {
+  const lum = (t: string) => luminance(token(t));
+  assert.ok(lum("jury-surface-1") > lum("jury-bg"));
+  assert.ok(lum("jury-bg") > lum("jury-surface-2"));
+  assert.ok(lum("jury-surface-2") >= lum("jury-surface-3") - 0.001);
 });

@@ -525,3 +525,10 @@ export function hasReviewAccess(model: ServiceOperationModel): boolean {
 export function improvementOpenCountCell(model: ServiceOperationModel): number | '—' {
   return hasReviewAccess(model) ? model.improvement.openCount : '—';
 }
+
+/** A ready screen connection hides empty review areas. A running review stays visible. */
+export function showStoredReviewArea(screenFollow: boolean, empty: boolean, running = false): boolean {
+  if (!screenFollow) return true;
+  if (running) return true;
+  return !empty;
+}

@@ -760,6 +760,8 @@ export type ReviewBoardRun = {
   /** v6+ deterministic consistency rows */
   calibrationRevisionChecks?: CalibrationRevisionCheck[];
   critic: CriticReport | null;
+  /** Optional domain reference. It is not one of the five analyst opinions. */
+  domainOpinion?: { personaId: string; name: string; opinion: string } | null;
   final: FinalReport | null;
   budget: CallBudget;
   error?: string;

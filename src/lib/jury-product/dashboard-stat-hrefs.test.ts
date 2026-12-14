@@ -21,14 +21,17 @@ test('dashboard stat aria labels describe count and destination', () => {
   );
 });
 
-test('home dashboard uses stat card links for all four KPIs', () => {
-  const ui = readFileSync('src/app/(jury)/jury/ui.tsx', 'utf8');
-  const home = ui.slice(ui.indexOf('export function DashboardBody('), ui.indexOf('export function DiscoveryBody('));
-  assert.match(home, /DashboardStatCard/);
-  assert.match(home, /kind="connectedServices"/);
-  assert.match(home, /kind="evidence"/);
-  assert.match(home, /kind="inFlightReviews"/);
-  assert.match(home, /kind="openImprovements"/);
-  assert.match(ui, /function DashboardStatCard/);
-  assert.match(ui, /styles\.statCardHit/);
+test('home dashboard uses the four stored review counts', () => {
+  const cycle = readFileSync('src/app/(jury)/jury/improvement-cycle.tsx', 'utf8');
+  assert.match(cycle, /전체 심사 요청/);
+  assert.match(cycle, /진행 중 심사/);
+  assert.match(cycle, /완료된 심사/);
+  assert.match(cycle, /검증 필요/);
+  assert.match(cycle, /새로운 심사 시작/);
+  assert.match(cycle, /서비스 추가/);
+  assert.match(cycle, /서비스에서 심사하기/);
+  assert.match(cycle, /juryHref\(start\.href\)/);
+  assert.doesNotMatch(cycle, /새로운 심사 요청/);
+  assert.match(cycle, /juryHref\('\/reviews'\)/);
+  assert.doesNotMatch(cycle, /DashboardStatCard/);
 });

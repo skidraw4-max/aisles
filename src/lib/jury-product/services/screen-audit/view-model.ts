@@ -53,7 +53,7 @@ export function stopText(summary: unknown): string | null {
     CREDENTIAL_EXPIRED: '저장된 계정이 만료되었어요.',
     KEY_NOT_CONFIGURED: '서버 암호화 키가 설정되지 않았어요.',
     EXECUTOR_DISABLED: '브라우저 실행이 꺼져 있어요.',
-    LOGIN_PLAN_INVALID: '로그인 설정이 없어요. 연결 설정에서 먼저 관찰을 한 번 성공시켜 주세요.',
+    LOGIN_PLAN_INVALID: '로그인 주소가 없어요. 계정 단계에서 로그인 주소(https)를 저장해 주세요.',
   };
   return map[stop] ?? `중간에 멈췄어요 (${stop}).`;
 }

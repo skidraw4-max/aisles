@@ -2,6 +2,8 @@
  * Stores a finished product review. It copies the comparator reading and does not score it again.
  */
 import { Prisma } from '@prisma/client';
+import { domainPersonaById } from './domain-persona';
+import { domainPersonaReady } from './domain-persona-store';
 import {
   JURY_DECISIONS,
   JURY_PRODUCT_DATA_ROOT,
@@ -39,6 +41,8 @@ export async function persistProductReview(input: {
   return prisma.$transaction((tx) =>
     runProductReviewPersist(input, {
       async insert(request, result) {
+        const personaId = domainPersonaById(request.domainPersonaId)?.id ?? null;
+        const includePersona = personaId !== null && await domainPersonaReady();
         await tx.juryReviewRequest.create({
           data: {
             id: request.id,
@@ -51,6 +55,7 @@ export async function persistProductReview(input: {
             status: request.status,
             coreRootDir: request.coreRootDir,
             requestedByUserId: request.requestedByUserId ?? null,
+            ...(includePersona ? { domainPersonaId: personaId } : {}),
           },
         });
         await tx.juryReviewResult.create({

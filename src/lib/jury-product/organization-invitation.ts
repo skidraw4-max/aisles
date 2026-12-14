@@ -248,6 +248,7 @@ export type InvitationDb = {
   listMemberships(userId: string): Promise<JuryMembership[]>;
   createMembership(row: JuryMembership): Promise<void>;
   markInvitationUsed(id: string, usedAt: string): Promise<void>;
+  approveSignup(userId: string): Promise<void>;
 };
 
 export async function commitOrganizationInvitation(
@@ -337,6 +338,7 @@ export async function commitInvitationAcceptance(
   });
   if (!planned.ok || !invitation) return planned.ok ? { ok: false, reason: 'NOT_FOUND' } : planned;
   await db.createMembership(planned.membership);
+  await db.approveSignup(input.userId);
   await db.markInvitationUsed(invitation.id, planned.usedAt);
   const audit = invitationAudit({
     id: input.allocateAuditId?.() ?? `audit-${invitation.id}`,

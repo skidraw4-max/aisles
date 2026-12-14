@@ -9,6 +9,7 @@ import { persistProductReview } from './review-store';
 import { createLlmCallRecorder } from './llm-call-log';
 import { finishReviewAttempt, startReviewAttempt } from './review-tracking';
 import { recordReviewAudit } from './review-audit';
+import { sendReviewCompletionNotice } from './review-completion-notice';
 import type { ProductReviewTrace } from './review-boundary';
 import {
   JURY_CORE_CONTRACT_VERSION,
@@ -345,6 +346,7 @@ export async function runTenantReview(
     return fail('PERSISTENCE_FAILED', reading.boardRunId);
   }
   await finish('COMPLETED', null, reading.boardRunId, { id: result.id, decision: result.expectedDecision });
+  await sendReviewCompletionNotice({ userId: actor.userId, reviewId: result.id, reused: false }).catch(() => undefined);
   return { ok: true, reused: false, request, result };
 }
 

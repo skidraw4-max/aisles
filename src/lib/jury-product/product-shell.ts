@@ -57,13 +57,68 @@ export type ShellDashboard = {
   activity: ShellActivity[];
   /** RM-02b: CONNECTED connections only (the card says "정상 연결"). */
   connectedServices: string;
-  /** RM-02b: QUEUED/RUNNING requests only (the card says "진행 중"). */
+  /** RUNNING requests only. QUEUED, COMPLETED, and FAILED stay out of 진행 중. */
   inFlightReviews: string;
+  /** All review requests, completed requests, and requests currently RUNNING. */
+  reviewCounts: { total: number; completed: number; running: number };
+  /** OPEN + HANDED_OFF + GATED + NEEDS_APPROVAL. Completed and blocked stay out. */
+  remainingImprovements: string;
+  improvementCounts: { open: number; handedOff: number; gated: number; needsApproval: number };
+  /** Non-zero connection statuses, CONNECTED first. */
+  connectionCounts: { status: string; count: number }[];
   /** RM-02b AGG-01 source breakdown of completed results. */
   resultSummary: ReviewDisplaySummary;
+  /** Newest stored result, when the tenant has one. */
+  latestReviewId: string | null;
   /** RM-02c M-018: open+active improvement tasks by source of their review result. */
   improvementSources: ImprovementSourceBreakdown;
 } | { available: false };
+
+const CONNECTION_STATUS_ORDER = ['CONNECTED', 'DRAFT', 'DISCOVERY_PENDING', 'LIMITED', 'DISCONNECTED', 'ERROR'] as const;
+
+export function countImprovementStatuses(tasks: readonly { status: string }[]): {
+  open: number;
+  handedOff: number;
+  gated: number;
+  needsApproval: number;
+  remaining: number;
+} {
+  const count = (status: string) => tasks.filter((task) => task.status === status).length;
+  const open = count('OPEN');
+  const handedOff = count('HANDED_OFF');
+  const gated = count('GATED');
+  const needsApproval = count('NEEDS_APPROVAL');
+  return { open, handedOff, gated, needsApproval, remaining: open + handedOff + gated + needsApproval };
+}
+
+/** JuryReviewStatus: only RUNNING is an in-progress review. QUEUED is waiting. */
+export function countReviewRequests(requests: readonly { status: string }[]): {
+  total: number;
+  completed: number;
+  running: number;
+} {
+  return {
+    total: requests.length,
+    completed: requests.filter((row) => row.status === 'COMPLETED').length,
+    running: requests.filter((row) => row.status === 'RUNNING').length,
+  };
+}
+
+export function countConnectionStatuses(connections: readonly { status: string }[]): {
+  total: number;
+  listed: { status: string; count: number }[];
+} {
+  const counts = new Map<string, number>();
+  for (const row of connections) counts.set(row.status, (counts.get(row.status) ?? 0) + 1);
+  const listed: { status: string; count: number }[] = CONNECTION_STATUS_ORDER.filter((status) => counts.has(status)).map((status) => ({
+    status,
+    count: counts.get(status) ?? 0,
+  }));
+  for (const [status, count] of counts) {
+    if (!CONNECTION_STATUS_ORDER.includes(status as (typeof CONNECTION_STATUS_ORDER)[number])) listed.push({ status, count });
+  }
+  return { total: connections.length, listed };
+}
 
 export function projectDashboard(view: JuryConsoleView | null): ShellDashboard {
   if (!view) return { available: false };
@@ -74,30 +129,73 @@ export function projectDashboard(view: JuryConsoleView | null): ShellDashboard {
   const reviewDetail = byStatus.size === 0
     ? `${view.results.length} results`
     : [...byStatus.entries()].map(([status, count]) => `${status} ${count}`).join(' · ');
-  const open = view.tasks.filter((task) => task.status === 'OPEN').length;
-  const active = view.tasks.filter((task) => task.status === 'HANDED_OFF' || task.status === 'GATED' || task.status === 'NEEDS_APPROVAL').length;
+  const improvement = countImprovementStatuses(view.tasks);
+  const connections = countConnectionStatuses(view.connections);
+  const reviewCounts = countReviewRequests(view.requests);
+  const latestReview = [...view.results].sort((a, b) => a.completedAt.localeCompare(b.completedAt)).at(-1);
+  const active = improvement.handedOff + improvement.gated + improvement.needsApproval;
   return {
     available: true,
-    services: String(view.connections.length),
+    services: String(connections.total),
     evidence: String(view.evidence.length),
     reviews: String(view.results.length),
     reviewDetail,
-    openImprovements: String(open),
+    openImprovements: String(improvement.open),
     activeImprovements: String(active),
+    remainingImprovements: String(improvement.remaining),
+    improvementCounts: {
+      open: improvement.open,
+      handedOff: improvement.handedOff,
+      gated: improvement.gated,
+      needsApproval: improvement.needsApproval,
+    },
+    connectionCounts: connections.listed,
     activity: projectAudit(view).slice(0, 8),
-    connectedServices: String(view.connections.filter((row) => row.status === 'CONNECTED').length),
-    inFlightReviews: String(view.requests.filter((row) => row.status === 'QUEUED' || row.status === 'RUNNING').length),
+    connectedServices: String(connections.listed.find((row) => row.status === 'CONNECTED')?.count ?? 0),
+    inFlightReviews: String(reviewCounts.running),
+    reviewCounts,
     improvementSources: improvementSourceBreakdown(
       view.tasks.filter((task) => task.status === 'OPEN' || task.status === 'HANDED_OFF' || task.status === 'GATED' || task.status === 'NEEDS_APPROVAL'),
       view.results,
       view.requests,
     ),
+    latestReviewId: latestReview?.id ?? null,
     resultSummary: summarizeDisplayModels(
       view.results.map((row) =>
         displayModelForCatalogRow(row, view.requests.find((item) => item.id === row.reviewRequestId) ?? null, view.evidence),
       ),
     ),
   };
+}
+
+/** Display names for audit actor and resource ids. Unknown ids stay unresolved. */
+export function activityLabels(
+  view: Pick<JuryConsoleView, 'connections' | 'evidence' | 'results' | 'tasks'>,
+  usernames: Readonly<Record<string, string>>,
+): Record<string, string> {
+  const labels: Record<string, string> = {};
+  for (const [id, name] of Object.entries(usernames)) {
+    const trimmed = name.trim();
+    if (trimmed) labels[id] = trimmed;
+  }
+  for (const row of view.connections) {
+    const name = row.displayName?.trim();
+    if (!name) continue;
+    labels[row.id] = name;
+    if (row.serviceKey) labels[row.serviceKey] = name;
+  }
+  for (const row of view.evidence) {
+    labels[row.id] = `${row.purpose} · ${row.periodStart}–${row.periodEnd}`;
+  }
+  for (const row of view.results) {
+    const summary = row.finalSurface?.statusSummary?.trim();
+    labels[row.id] = summary ? summary.slice(0, 80) : row.expectedDecision;
+  }
+  for (const row of view.tasks) {
+    const text = row.diagnosis?.trim();
+    if (text) labels[row.id] = text.slice(0, 80);
+  }
+  return labels;
 }
 
 export function projectAudit(view: JuryConsoleView): ShellActivity[] {

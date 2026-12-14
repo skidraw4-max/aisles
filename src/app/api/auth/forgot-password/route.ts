@@ -6,6 +6,12 @@ import {
   getPasswordRecoveryRedirectToForServer,
 } from '@/lib/site-url';
 import { requestUrlOrigin } from '@/lib/auth/auth-redirect';
+import {
+  FORGOT_INVALID_EMAIL,
+  FORGOT_RETRY,
+  FORGOT_SENT,
+  forgotPasswordFailure,
+} from '@/lib/auth/forgot-password-message';
 import { NextResponse } from 'next/server';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -23,7 +29,7 @@ export async function POST(request: Request) {
     try {
       body = await request.json();
     } catch {
-      return NextResponse.json({ error: '요청 형식이 올바르지 않습니다.' }, { status: 400 });
+      return NextResponse.json({ code: 'retry', message: FORGOT_RETRY }, { status: 400 });
     }
 
     const email =
@@ -32,11 +38,11 @@ export async function POST(request: Request) {
         : '';
 
     if (!email || !EMAIL_RE.test(email)) {
-      return NextResponse.json({ error: '유효한 이메일을 입력해 주세요.' }, { status: 400 });
+      return NextResponse.json({ code: 'invalid_email', message: FORGOT_INVALID_EMAIL }, { status: 400 });
     }
 
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()) {
-      return NextResponse.json({ error: '서버 설정 오류입니다.' }, { status: 503 });
+      return NextResponse.json({ code: 'retry', message: FORGOT_RETRY }, { status: 503 });
     }
 
     // Request origin is only used when it passes the auth origin allowlist (else canonical).
@@ -79,22 +85,13 @@ export async function POST(request: Request) {
 
     if (error) {
       console.error('[api/auth/forgot-password]', { redirectTo, message: error.message });
-      return NextResponse.json(
-        {
-          error:
-            error.message ||
-            '비밀번호 찾기 메일을 보내지 못했습니다. 잠시 후 다시 시도하거나 관리자에게 문의해 주세요.',
-        },
-        { status: 422 },
-      );
+      const failure = forgotPasswordFailure(error.message);
+      return NextResponse.json({ code: failure.code, message: failure.message }, { status: failure.status });
     }
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ code: 'sent', message: FORGOT_SENT });
   } catch (e) {
     console.error('[api/auth/forgot-password] unexpected:', e);
-    return NextResponse.json(
-      { error: '일시적으로 요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.' },
-      { status: 500 },
-    );
+    return NextResponse.json({ code: 'retry', message: FORGOT_RETRY }, { status: 500 });
   }
 }

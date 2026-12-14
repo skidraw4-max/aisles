@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { auditActionLabel, committeeRoleLabel, confidenceLabel, DECISION_GUIDANCE, displayText, MEMBER_OPINION_NOTICE, STATUS_LABELS, userLabel } from './ui-labels';
+import { auditActionLabel, automationStatusSentence, committeeRoleLabel, confidenceLabel, DECISION_GUIDANCE, displayText, MEMBER_OPINION_NOTICE, STATUS_LABELS, userLabel } from './ui-labels';
 
 test('status labels follow the glossary and keep raw values as keys', () => {
   assert.equal(userLabel('PENDING'), '대기 중');
@@ -22,6 +22,15 @@ test('unknown values keep the previous readable fallback', () => {
 test('audit actions get Korean labels', () => {
   assert.equal(auditActionLabel('REVIEW_COMPLETED'), '심사 완료');
   assert.equal(auditActionLabel('IMPROVEMENT_TASK_CREATED'), '개선 작업 생성');
+  assert.equal(userLabel('review.start'), '심사 요청');
+  assert.equal(displayText('STOPPED_GATE'), '변경 검토에서 중단됨');
+  assert.equal(userLabel('AUTO_LOOP_DISABLED'), '자동 실행 꺼짐');
+});
+
+test('automation status is one sentence about what is running and what to do next', () => {
+  assert.match(automationStatusSentence({ enabled: false, stopReason: 'AUTO_LOOP_DISABLED' }), /실행 중이 아니에요/);
+  assert.match(automationStatusSentence({ enabled: false, stopReason: 'AUTO_LOOP_DISABLED' }), /자동 실행 꺼짐/);
+  assert.match(automationStatusSentence({ enabled: true, stopReason: null }), /켜져 있어요/);
 });
 
 test('display text keeps measured zero distinct from missing values', () => {

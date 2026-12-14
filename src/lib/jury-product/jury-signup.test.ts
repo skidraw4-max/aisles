@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   classifyJurySignUpResult,
   juryAuthErrorMessage,
+  juryLoginErrorMessage,
   jurySignupIssueMessage,
   maskJuryEmail,
   validateJurySignup,
@@ -24,8 +25,12 @@ test('jury signup rejects empty and invalid fields before any auth call', () => 
     validateJurySignup({ email: 'person@example.com', password: 'secret1', confirmPassword: 'secret2' }),
     'password_mismatch',
   );
-  assert.equal(validateJurySignup({ email: ' person@example.com ', password: 'secret1', confirmPassword: 'secret1' }), null);
-  assert.match(jurySignupIssueMessage('password_mismatch'), /do not match/);
+  assert.equal(validateJurySignup({ email: ' person@example.com ', password: 'secret1', confirmPassword: 'secret1' }), 'terms_required');
+  assert.equal(validateJurySignup({ email: ' person@example.com ', password: 'secret1', confirmPassword: 'secret1', termsAccepted: true }), null);
+  assert.equal(jurySignupIssueMessage('password_short'), '비밀번호는 6자 이상이어야 해요.');
+  assert.equal(jurySignupIssueMessage('password_mismatch'), '비밀번호가 서로 달라요.');
+  assert.equal(jurySignupIssueMessage('terms_required'), 'Jury 이용약관과 개인정보 안내에 동의해 주세요.');
+  assert.equal(jurySignupIssueMessage('email_invalid'), '올바른 이메일을 입력해 주세요.');
 });
 
 test('jury signup success asks for verification and an existing account stays a safe error', () => {
@@ -56,6 +61,18 @@ test('jury signup success asks for verification and an existing account stays a 
   assert.equal(juryAuthErrorMessage('database connection string leaked'), '계정을 만들 수 없어요. 다시 시도해 주세요.');
   assert.equal(juryAuthErrorMessage('User already registered').includes('가입된'), true);
   assert.equal(juryAuthErrorMessage('secret internal host').includes('secret'), false);
+  assert.equal(juryLoginErrorMessage('Invalid login credentials'), '이메일 또는 비밀번호가 올바르지 않아요.');
+  assert.equal(juryLoginErrorMessage('Email not confirmed'), '이메일 인증이 필요해요. 받은 편지함을 확인해 주세요.');
+  assert.equal(juryLoginErrorMessage('email rate limit exceeded'), '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.');
+  assert.equal(juryLoginErrorMessage('Google 계정으로 진행할 수 없어요.'), 'Google 계정으로 진행할 수 없어요.');
+  assert.equal(juryLoginErrorMessage('database connection string leaked'), '로그인에 실패했어요. 다시 시도해 주세요.');
+  assert.equal(juryLoginErrorMessage('database connection string leaked').includes('database'), false);
+  for (const sample of ['Invalid login credentials', 'Email not confirmed', 'email rate limit exceeded', 'oauth provider rejected', 'database connection string leaked', '']) {
+    const out = juryLoginErrorMessage(sample);
+    assert.equal(out.includes('database'), false);
+    assert.equal(out.includes('provider'), false);
+    assert.equal(out.includes('leaked'), false);
+  }
   assert.equal(maskJuryEmail('jane@example.com'), 'j***@example.com');
 });
 

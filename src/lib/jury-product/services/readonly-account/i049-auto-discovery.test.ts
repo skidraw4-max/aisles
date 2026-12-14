@@ -145,7 +145,10 @@ test('I-049 UI: optional paths help, MockDiscoveryAdapter hidden for READ_ONLY_A
   const copy = readFileSync(new URL('../../../lib/jury-product/connected-service-copy.ts', root), 'utf8');
   assert.ok(copy.includes('비워두면 로그인 후 접근 가능한 메뉴를 자동으로 찾아 관찰해요'));
   const onboarding = readFileSync(new URL('service-onboarding-ui.tsx', root), 'utf8');
-  assert.match(onboarding, /accessMethod === 'READ_ONLY_ACCOUNT' \? null : <InfoRow label="어댑터"/);
+  assert.equal(onboarding.includes('label="어댑터"'), false);
+  assert.equal(onboarding.includes('연결 어댑터'), false);
+  const onboardingModel = readFileSync(new URL('../../../lib/jury-product/service-onboarding.ts', root), 'utf8');
+  assert.ok(onboardingModel.includes('아직 제안된 접근 범위가 없어요'));
   const status = readFileSync(new URL('connected-review-status.tsx', root), 'utf8');
   assert.ok(status.includes('props.staleText && !submitting'));
   const button = readFileSync(new URL('review-submit-button.tsx', root), 'utf8');

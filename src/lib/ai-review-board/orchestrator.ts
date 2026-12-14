@@ -44,6 +44,7 @@ export type OrchestratorOptions = {
   rootDir: string;
   llm: ReviewBoardLlm;
   evidence: EvidencePack;
+  domainPersona?: { id: string; name: string; looksAt: string; avoids: string } | null;
   maxCalls?: number;
   runId?: string;
   sequentialIndependent?: boolean;
@@ -57,9 +58,10 @@ export async function runReviewBoardPipeline(
   let budget = createBudget(maxCalls);
   const now = () => new Date().toISOString();
 
-  if (maxCalls < EXPECTED_PIPELINE_LLM_CALLS) {
+  const expectedCalls = EXPECTED_PIPELINE_LLM_CALLS + (options.domainPersona ? 1 : 0);
+  if (maxCalls < expectedCalls) {
     throw new Error(
-      `AI_REVIEW_BOARD maxCalls=${maxCalls} < expected pipeline calls ${EXPECTED_PIPELINE_LLM_CALLS}`,
+      `AI_REVIEW_BOARD maxCalls=${maxCalls} < expected pipeline calls ${expectedCalls}`,
     );
   }
 
@@ -132,6 +134,19 @@ export async function runReviewBoardPipeline(
     }
 
     assertDebateReady(run.independent, COMMITTEE_ANALYSTS);
+
+    if (options.domainPersona) {
+      if (!options.llm.domainOpinion) throw new Error('DOMAIN_OPINION_UNAVAILABLE');
+      budget = recordCall(budget);
+      run.domainOpinion = await options.llm.domainOpinion(options.domainPersona, options.evidence);
+      await appendHistory(options.rootDir, runId, {
+        at: now(),
+        type: 'domain_opinion',
+        actor: 'system',
+        payload: { personaId: run.domainOpinion.personaId },
+      });
+      await touch();
+    }
 
     run.status = 'debate';
     await touch();
@@ -430,6 +445,7 @@ export async function runReviewBoardPipeline(
       run.claimCalibrations,
       run.evidenceSemantics,
       run.semanticJudgments,
+      run.domainOpinion ?? null,
     );
     run.final = enrichFinalReport(run.final, run.independent, run.critic);
     const findings = formatCalibrationRevisionFindings(consistencyResults);

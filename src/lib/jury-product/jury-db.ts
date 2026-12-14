@@ -2,7 +2,9 @@
  * Jury Prisma access. Queries are scoped by the server-resolved tenant.
  * credentialRef is a pointer, never printed as a secret.
  */
+import { TRIAL_FREE_REVIEWS } from './review-credit';
 import { grantOwnersOnNewConnection } from './service-owner-grants';
+import { connectionKindFor } from './service-link';
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
@@ -337,6 +339,22 @@ function invitationDb(tx: Prisma.TransactionClient): InvitationDb {
     async markInvitationUsed(id, usedAt) {
       await tx.organizationInvitation.update({ where: { id }, data: { usedAt: new Date(usedAt) } });
     },
+    async approveSignup(userId) {
+      await tx.jurySignupGate.upsert({
+        where: { userId },
+        create: {
+          userId,
+          status: 'APPROVED',
+          rejectionReason: null,
+          decidedAt: new Date(),
+        },
+        update: {
+          status: 'APPROVED',
+          rejectionReason: null,
+          decidedAt: new Date(),
+        },
+      });
+    },
   };
 }
 
@@ -625,8 +643,13 @@ export async function loadJuryCatalog(tenantId: string): Promise<JuryConsoleCata
         displayName: row.displayName,
         accessMethod,
         status,
+        connectionKind: row.connectionKind === 'GITHUB' || row.connectionKind === 'SCREEN' || row.connectionKind === 'OTHER'
+          ? row.connectionKind
+          : connectionKindFor({ serviceKey: row.serviceKey, accessMethod }),
         createdAt: iso(row.createdAt),
         updatedAt: iso(row.updatedAt),
+        ...(row.serviceId ? { serviceId: row.serviceId } : {}),
+        ...(row.accessUrl ? { accessUrl: row.accessUrl } : {}),
         ...(row.credentialRef ? { credentialRef: row.credentialRef } : {}),
         ...(row.createdByUserId ? { createdByUserId: row.createdByUserId } : {}),
       };
@@ -934,6 +957,7 @@ function txAdapter(tx: Prisma.TransactionClient): MembershipTx {
     },
     async createTenant(input) {
       await tx.juryTenant.create({ data: { id: input.id, name: input.name } });
+      await tx.juryTenantAllowance.create({ data: { tenantId: input.id, freeReviewQuota: TRIAL_FREE_REVIEWS } });
     },
     async createMembership(row) {
       await tx.juryMembership.create({
@@ -1185,12 +1209,24 @@ export async function persistServiceTarget(
   const decision = planServiceTarget(command);
   if (!decision.ok) return decision;
   await prisma.$transaction(async (tx) => {
+  const serviceId = randomUUID();
+  await tx.juryService.create({
+    data: {
+      id: serviceId,
+      tenantId: decision.connection.tenantId,
+      displayName: decision.connection.displayName,
+      createdAt: new Date(decision.connection.createdAt),
+      updatedAt: new Date(decision.connection.updatedAt),
+    },
+  });
   await tx.juryServiceConnection.create({
     data: {
       id: decision.connection.id,
       tenantId: decision.connection.tenantId,
+      serviceId,
       serviceKey: decision.connection.serviceKey,
       displayName: decision.connection.displayName,
+      connectionKind: connectionKindFor(decision.connection),
       accessMethod: decision.connection.accessMethod,
       status: decision.connection.status,
       credentialRef: null,

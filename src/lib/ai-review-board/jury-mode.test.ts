@@ -42,6 +42,21 @@ describe('jury mode isolation', () => {
     assert.ok(juryUserAddon(jury, 'chairman').includes('evidenceBasis'));
   });
 
+  it('jury prompts write prose in Korean from the first draft and keep fixed codes in English', () => {
+    const jury = { ...buildStubEvidencePack(), reviewMode: 'jury' as const };
+    const system = jurySystemAddon(jury, 'A');
+    assert.match(system, /초고부터 한국어/);
+    assert.match(system, /번역하지 않는다/);
+    assert.match(system, /UNCHANGED/);
+    for (const stage of ['independent', 'debate', 'revision', 'chairman'] as const) {
+      const user = juryUserAddon(jury, stage);
+      assert.match(user, /초고부터 한국어/);
+      assert.match(user, /번역하지 않는다/);
+    }
+    assert.equal(jurySystemAddon(buildStubEvidencePack(), 'A'), '');
+    assert.equal(juryUserAddon(buildStubEvidencePack(), 'chairman'), '');
+  });
+
   it('board pipeline output has no Jury fields and still uses 32 calls', async () => {
     const r = await run(buildStubEvidencePack(), 'board-run');
     assert.equal(r.status, 'completed');

@@ -22,10 +22,22 @@ const STATIC_ROUTES = new Set([
   '/improvements',
   '/audit',
   '/settings',
+  '/billing',
+  '/legal/terms',
+  '/legal/privacy',
   '/agents',
   '/automation',
+  '/operations',
   '/discovery',
   '/signup',
+  '/access',
+  '/signups',
+  '/admin',
+  '/admin/signups',
+  '/admin/organizations',
+  '/admin/deposits',
+  '/admin/passes',
+  '/admin/audit',
   '/organization/create',
   '/organization/invitations',
   '/organization/members',
@@ -59,6 +71,7 @@ export function normalizeJuryRoute(input: string): string | null {
   }
   const path = route.length > 1 && route.endsWith('/') ? route.slice(0, -1) : route;
   if (STATIC_ROUTES.has(path)) return path;
+  if (/^\/reviews\/[A-Za-z0-9_-]+\/report$/.test(path)) return path;
   for (const prefix of DYNAMIC_PREFIXES) {
     if (!path.startsWith(prefix)) continue;
     const id = path.slice(prefix.length);

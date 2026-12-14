@@ -43,6 +43,7 @@ export async function runGithubEvidenceReview(input: {
   connectionId: string;
   evidenceId: string;
   pack: EvidencePack;
+  domainPersonaId?: string | null;
   execute: (pack: EvidencePack) => Promise<FrozenCoreReading>;
 }): Promise<{ ok: true; request: JuryReviewRequest; result: JuryReviewResult } | { ok: false; reason: GithubReviewFailure }> {
   if (input.pack.piiExcluded !== true || input.pack.readOnly !== true) return { ok: false, reason: 'PACK_NOT_READ_ONLY' };
@@ -62,6 +63,7 @@ export async function runGithubEvidenceReview(input: {
     coreRootDir: JURY_PRODUCT_DATA_ROOT,
     reviewType: 'FULL_REVIEW',
     requestedByUserId: input.userId,
+    ...(input.domainPersonaId ? { domainPersonaId: input.domainPersonaId } : {}),
   };
   const reading = await input.execute(input.pack);
   if (!(JURY_DECISIONS as readonly string[]).includes(reading.expectedDecision)) {

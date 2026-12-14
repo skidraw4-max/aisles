@@ -45,6 +45,7 @@ export type ReviewConsoleMetric = {
   value: number | null;
   availability: string;
   text: string;
+  sourceSystem?: string;
 };
 
 export type ReviewConsoleScreen = {
@@ -67,6 +68,7 @@ export type ReviewConsoleScreen = {
   /** Display-only committee view (phase 3). null = stored before member opinions were saved. */
   memberOpinions?: JuryMemberOpinion[] | null;
   memberOpinionsOmitted?: 'SECRET' | null;
+  domainOpinion?: { personaId: string; name: string; opinion: string } | null;
   /** I-092: 발견된 문제 / 개선 제안 / 검증 체크리스트. */
   proposals?: ProposalView;
   /** P4: comparison with the previous result of the same service. */
@@ -177,7 +179,7 @@ export function projectReviewConsole(input: {
   };
   status: string | null;
   evidenceId: string | null;
-  metrics: readonly { id: string; metric: string; value: number | null; availability: string }[];
+  metrics: readonly { id: string; metric: string; value: number | null; availability: string; sourceSystem?: string }[];
   /** AGG-01 extra stored fields (optional; absent = treated as not loaded/unknown). */
   displayFacts?: {
     boardRunId?: string | null;
@@ -543,6 +545,7 @@ export function projectReviewConsole(input: {
           value: shown.value,
           availability: metric.availability,
           text: shown.text,
+          ...(metric.sourceSystem ? { sourceSystem: metric.sourceSystem } : {}),
         };
       }),
       dimensionEvidence: [...input.result.finalSurface.dimensionEvidence],
@@ -837,7 +840,7 @@ export async function loadReviewConsole(
               tenantId: true,
               metricIds: true,
               metrics: {
-                select: { id: true, tenantId: true, metric: true, value: true, availability: true },
+                select: { id: true, tenantId: true, metric: true, value: true, availability: true, sourceSystem: true },
               },
             },
           },
@@ -1097,7 +1100,13 @@ export async function loadReviewConsole(
       : null,
     metrics: (evidence?.metrics ?? []).flatMap((metric) => {
       if (metric.tenantId !== actor.tenantId) return [];
-      return [{ id: metric.id, metric: metric.metric, value: metric.value, availability: metric.availability }];
+      return [{
+        id: metric.id,
+        metric: metric.metric,
+        value: metric.value,
+        availability: metric.availability,
+        ...(metric.sourceSystem ? { sourceSystem: metric.sourceSystem } : {}),
+      }];
     }),
     displayFacts: {
       boardRunId: row.boardRunId,
@@ -1424,7 +1433,7 @@ function committeeFields(row: Record<string, unknown>): Partial<JuryFinalSurface
 export function committeeView(
   surface: JuryFinalSurface,
   evidenceStrength: JuryEvidenceStrength | null,
-): Pick<ReviewConsoleScreen, 'memberOpinions' | 'memberOpinionsOmitted' | 'opinionDifferences' | 'disputedPoints' | 'confidence'> {
+): Pick<ReviewConsoleScreen, 'memberOpinions' | 'memberOpinionsOmitted' | 'opinionDifferences' | 'disputedPoints' | 'confidence' | 'domainOpinion'> {
   const omitted = surface.memberOpinionsOmitted === 'SECRET' ? 'SECRET' : null;
   const board = typeof surface.boardConfidence === 'number' ? surface.boardConfidence : null;
   const hide = (value: string) => !containsSecret(value);
@@ -1438,6 +1447,7 @@ export function committeeView(
       source: board !== null ? 'BOARD' : evidenceStrength ? 'EVIDENCE_STRENGTH' : 'NONE',
       evidenceStrength,
     },
+    domainOpinion: surface.domainOpinion && !containsSecret(surface.domainOpinion) ? surface.domainOpinion : null,
   };
 }
 

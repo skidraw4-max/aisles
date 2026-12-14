@@ -15,6 +15,12 @@ export function juryLoginOutcome(
   returnQuery: string | null,
   configuredOrigin?: string | null,
 ): JuryLoginOutcome {
+  if (!entry.ok && (entry.reason === 'SIGNUP_PENDING' || entry.reason === 'SIGNUP_REJECTED')) {
+    if (juryCallbackNext(returnQuery) !== '/jury') {
+      return { kind: 'redirect', href: safeJuryNext(returnQuery, configuredOrigin) };
+    }
+    return { kind: 'redirect', href: juryHref('/access', undefined, configuredOrigin) };
+  }
   if (entry.ok) return { kind: 'redirect', href: safeJuryNext(returnQuery, configuredOrigin) };
   if (entry.reason === 'NO_MEMBERSHIP') {
     // Only a well-formed invitation path (existing callback policy) wins over organization creation.

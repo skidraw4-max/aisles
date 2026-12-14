@@ -72,5 +72,11 @@ export type ReviewBoardLlm = {
     claimCalibrations?: ClaimCalibration[],
     evidenceSemantics?: EvidenceSemanticsMember[],
     semanticJudgments?: SemanticJudgment[],
+    domainOpinion?: { personaId: string; name: string; opinion: string } | null,
   ): Promise<FinalReport>;
+  /** One extra independent opinion. Absent means the five-member pipeline. */
+  domainOpinion?(
+    persona: { id: string; name: string; looksAt: string; avoids: string },
+    evidence: EvidencePack,
+  ): Promise<{ personaId: string; name: string; opinion: string }>;
 };

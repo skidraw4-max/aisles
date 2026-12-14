@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import {
   JURY_OG_IMAGE_PATH,
   juryHostOpenGraphMetadata,
@@ -20,6 +21,13 @@ test('jury host open graph points at the jury og asset', () => {
   assert.equal(og.siteName, 'AIsles Jury');
   assert.equal(og.images?.[0]?.url, JURY_OG_IMAGE_PATH);
   assert.equal(meta.twitter?.images?.[0]?.url, JURY_OG_IMAGE_PATH);
+});
+
+test('jury host homepage carries the one-time site verification meta tag', () => {
+  const layout = readFileSync('src/app/(jury)/jury/layout.tsx', 'utf8');
+  assert.match(layout, /jury-site-verification/);
+  assert.match(layout, /a6JwH3viv9oTNx8ncGaAAQRLPHUdiF0aAOUCX0wjosU/);
+  assert.match(layout, /if \(!juryOg\) return base/);
 });
 
 test('hub host leaves jury og metadata unset', () => {

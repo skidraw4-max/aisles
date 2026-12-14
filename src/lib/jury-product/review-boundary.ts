@@ -50,6 +50,7 @@ export type ProductReviewCore = (input: {
   evidence: EvidencePack;
   claim?: string;
   trace?: ProductReviewTrace;
+  domainPersona?: { id: string; name: string; looksAt: string; avoids: string } | null;
 }) => Promise<FrozenCoreReading>;
 
 export type ProductReviewCommand = {

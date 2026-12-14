@@ -659,6 +659,14 @@ export function createMockReviewBoardLlm(options?: {
       };
     },
 
+    async domainOpinion(persona) {
+      return {
+        personaId: persona.id,
+        name: persona.name,
+        opinion: `${persona.name} 참고. ${persona.looksAt}`,
+      };
+    },
+
     async chairman(
       evidence,
       independent,

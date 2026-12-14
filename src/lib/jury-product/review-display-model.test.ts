@@ -116,7 +116,7 @@ test('M-012 composite score is never produced; AI inference stays labeled', () =
   assert.deepEqual(m.aiInference, { label: 'AI 추정', expectedUserEffect: null, risk: 'r' });
 });
 
-import { cycleStatusLabel, displayModelForCatalogRow, summarizeDisplayModels, summarizeProblems } from './review-display-model';
+import { cycleStatusLabel, displayModelForCatalogRow, displayNeedsAttention, summarizeDisplayModels, summarizeProblems } from './review-display-model';
 
 test('RM-02b summarizeProblems never says "없음" and flags verdict mismatch', () => {
   assert.equal(summarizeProblems('REWORD', []).emptyText, '문제 목록 없음 — 결론과 불일치');
@@ -136,6 +136,14 @@ test('RM-02b catalog rows: hidden evidence is NOT_LOADED, missing link is UNLINK
   assert.equal(linked.scope.metricCount, 1);
   const sum = summarizeDisplayModels([hidden, linked, buildReviewDisplayModel(input('VERIFY', surface({ topProblems: ['p'] })))]);
   assert.deepEqual(sum, { total: 3, aggregatable: 0, realUnverified: 1, nonReal: 2, unknownSource: 0, withWarnings: 3 }); // NO_CLAIMS on all three
+});
+
+test('attention results ignore source and partial-confirmation flags only', () => {
+  assert.equal(displayNeedsAttention(['NO_CLAIMS']), true);
+  assert.equal(displayNeedsAttention(['UNKNOWN_SOURCE']), false);
+  assert.equal(displayNeedsAttention(['NON_REAL_SOURCE']), false);
+  assert.equal(displayNeedsAttention(['PARTIAL_CONFIRMATION']), false);
+  assert.equal(displayNeedsAttention(['NON_REAL_SOURCE', 'NO_EVIDENCE']), true);
 });
 
 test('RM-02b automation cycle ACTIVE is not shown as running when the loop is off', () => {

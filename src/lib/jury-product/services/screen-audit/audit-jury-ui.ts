@@ -24,6 +24,7 @@ export function auditJuryResultHref(resultId: string, reused = false): string {
 /** Start/poll failure → readable text (NO_AUDIT blocks instead of falling back). */
 export function auditJuryFailureText(reason: string): string {
   if (reason === 'NO_AUDIT') return '화면 심사가 끝나면 위원 심사를 할 수 있어요. 먼저 화면 심사를 완료해 주세요.';
+  if (reason === 'PASS_REQUIRED') return '위원 심사 횟수가 없어요. 관리의 이용권 화면에서 입금을 신청해 주세요.';
   return `위원 심사를 끝내지 못했어요 (${reason}). 잠시 후 다시 눌러 주세요.`;
 }
 

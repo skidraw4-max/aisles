@@ -321,9 +321,12 @@ test('review console source stays off host collectors and improvement actions', 
   assert.equal(source.includes('tenantId: actor.tenantId'), true);
   const ui = readFileSync(path.resolve(process.cwd(), 'src/app/(jury)/jury/ui.tsx'), 'utf8');
   const body = ui.slice(ui.indexOf('export function ReviewDetailBody'), ui.indexOf('const INTAKE_AVAILABILITY'));
-  assert.equal(body.includes('acknowledgeHumanReview'), true);
-  assert.equal(body.includes('name="reviewId"'), true);
-  assert.equal(body.includes('name="action"'), true);
+  const choiceForm = readFileSync(path.resolve(process.cwd(), 'src/app/(jury)/jury/human-choice-form.tsx'), 'utf8');
+  assert.equal(body.includes('HumanChoiceForm'), true);
+  assert.equal(choiceForm.includes('acknowledgeHumanReview'), true);
+  assert.equal(choiceForm.includes('name="reviewId"'), true);
+  assert.equal(choiceForm.includes('name="action"'), true);
+  assert.equal(choiceForm.includes('name="tenantId"'), false);
   assert.equal(body.includes('name="tenantId"'), false);
   assert.equal(body.includes('sourceRef'), false);
   assert.equal(body.includes('선택 완료'), true);

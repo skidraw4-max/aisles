@@ -184,6 +184,7 @@ export async function startGithubRepositoryReview(input: {
   actor: JuryActor;
   connectionId: string;
   execute: (pack: import('@/lib/ai-review-board/types').EvidencePack) => Promise<FrozenCoreReading>;
+  domainPersonaId?: string | null;
 }): Promise<{ ok: true; reviewId: string } | ProviderError | GithubFlowStop> {
   const blocked = denied(input.actor);
   if (blocked || !input.actor.ok) return blocked ?? providerError('CONNECTION_UNAUTHORIZED');
@@ -262,6 +263,7 @@ export async function startGithubRepositoryReview(input: {
     connectionId: connection.id,
     evidenceId: evidence.id,
     pack,
+    domainPersonaId: input.domainPersonaId ?? null,
     execute: input.execute,
   });
   if (!reviewed.ok) return providerError('EVIDENCE_COLLECTION_FAILED');

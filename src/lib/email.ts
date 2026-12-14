@@ -3,11 +3,20 @@ type SendEmailInput = {
   subject: string;
   html: string;
   text: string;
+  from?: string;
+  replyTo?: string;
 };
 
 type SendEmailResult =
   | { ok: true; id: string | null }
   | { ok: false; error: string; status?: number };
+
+function mailboxHeader(value: string | undefined): string | null {
+  const header = value?.trim() ?? '';
+  if (!header || /[\r\n]/.test(header)) return null;
+  if (/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(header)) return header;
+  return /^AIsles Jury <[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}>$/.test(header) ? header : null;
+}
 
 export function buildEmailSubject(localPart: string): string {
   const cleaned = localPart.trim().replace(/^\[[^\]]+\]\s*/, '');
@@ -16,7 +25,8 @@ export function buildEmailSubject(localPart: string): string {
 
 export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.EMAIL_FROM?.trim() || process.env.RESEND_FROM_EMAIL?.trim();
+  const from = mailboxHeader(input.from) || process.env.EMAIL_FROM?.trim() || process.env.RESEND_FROM_EMAIL?.trim();
+  const replyTo = mailboxHeader(input.replyTo);
 
   if (!apiKey || !from) {
     return { ok: false, error: 'RESEND_API_KEY 또는 EMAIL_FROM 이 설정되지 않았습니다.' };
@@ -34,6 +44,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
       subject: buildEmailSubject(input.subject),
       html: input.html,
       text: input.text,
+      ...(replyTo ? { reply_to: replyTo } : {}),
     }),
   });
 

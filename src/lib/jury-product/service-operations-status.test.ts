@@ -15,6 +15,7 @@ import {
   exposeOperationalState,
   hasReviewAccess,
   improvementOpenCountCell,
+  showStoredReviewArea,
   withoutOperationalState,
   type OperationCapabilities,
 } from './service-operations-status';
@@ -673,6 +674,13 @@ test('follow-up 3: review, improvement and agent areas follow service review.rea
     assert.equal(model.review.decision, combo.data ? 'REWORD' : null, combo.label);
     assert.equal(model.parts.review, combo.data ? 'LAST_RESULT_AVAILABLE' : 'NONE', combo.label);
   }
+});
+
+test('a ready screen connection hides empty review areas and keeps a running review', () => {
+  assert.equal(showStoredReviewArea(false, true), true);
+  assert.equal(showStoredReviewArea(true, true), false);
+  assert.equal(showStoredReviewArea(true, true, true), true);
+  assert.equal(showStoredReviewArea(true, false), true);
 });
 
 test('follow-up 3: the UI gates review areas and list cells on hasReviewAccess and keeps empty states for permitted users', () => {

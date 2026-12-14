@@ -71,6 +71,17 @@ export function memberOpinionsFromRun(run: {
   return opinions;
 }
 
+export function domainOpinionFromRun(run: {
+  domainOpinion?: { personaId?: unknown; name?: unknown; opinion?: unknown } | null;
+}): { personaId: string; name: string; opinion: string } | null {
+  const row = run.domainOpinion;
+  if (!row || typeof row.personaId !== 'string' || typeof row.name !== 'string' || typeof row.opinion !== 'string') return null;
+  const opinion = clip(row.opinion, MEMBER_OPINION_LIMITS.opinion);
+  const name = clip(row.name, MEMBER_OPINION_LIMITS.item);
+  if (!opinion || containsSecret({ opinion, name })) return null;
+  return { personaId: row.personaId, name, opinion };
+}
+
 export function committeeSurfaceFromRun(
   final: FinalReport | null,
   run: { independent?: readonly IndependentAnalysis[] | null; debate?: readonly DebateTurn[] | null },
@@ -95,7 +106,11 @@ export function committeeSurfaceFromRun(
 
 export function surfaceFromFinal(
   final: FinalReport | null,
-  run: { independent?: readonly IndependentAnalysis[] | null; debate?: readonly DebateTurn[] | null } = {},
+  run: {
+    independent?: readonly IndependentAnalysis[] | null;
+    debate?: readonly DebateTurn[] | null;
+    domainOpinion?: { personaId?: unknown; name?: unknown; opinion?: unknown } | null;
+  } = {},
 ): JuryFinalSurface {
   return {
     statusSummary: final?.statusSummary ?? '',
@@ -107,6 +122,7 @@ export function surfaceFromFinal(
     partiallySupportedClaims: [...(final?.partiallySupportedClaims ?? [])],
     hypotheses: [...(final?.hypotheses ?? [])],
     ...committeeSurfaceFromRun(final, run),
+    domainOpinion: domainOpinionFromRun(run),
     ...proposalSurface(final),
   };
 }
@@ -125,6 +141,7 @@ export async function callFrozenReviewPipeline(input: {
   evidence: EvidencePack;
   claim?: string;
   llm: ReviewBoardLlm;
+  domainPersona?: { id: string; name: string; looksAt: string; avoids: string } | null;
 }): Promise<FrozenCoreReading> {
   void input.claim;
   if (input.rootDir !== JURY_PRODUCT_DATA_ROOT) {
@@ -137,6 +154,7 @@ export async function callFrozenReviewPipeline(input: {
     llm: input.llm,
     // I-089: Jury-only guidelines. /ai-review-board never sets reviewMode.
     evidence: { ...input.evidence, reviewMode: 'jury' },
+    domainPersona: input.domainPersona ?? null,
   });
   const actual = extractActualFromRun(run);
   if (

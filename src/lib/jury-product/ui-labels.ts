@@ -43,6 +43,13 @@ export const STATUS_LABELS: Readonly<Record<string, string>> = {
   LOCKED: '권한 없음',
   REVIEWED: '심사 완료',
   OPEN: '열림',
+  STOPPED_GATE: '변경 검토에서 중단됨',
+  STOPPED_SCOPE: '범위 확인에서 중단됨',
+  STOPPED_INTENT: '의도 확인에서 중단됨',
+  STOPPED_VERIFICATION: '검증에서 중단됨',
+  STOPPED_EFFECT: '효과 확인에서 중단됨',
+  OFF: '꺼짐',
+  TASK_ONLY: '작업만 자동',
   FAILED: '실패',
   PASS: '통과',
   PASSED: '통과',
@@ -93,6 +100,7 @@ export const STATUS_LABELS: Readonly<Record<string, string>> = {
   VERIFY: '검증 필요',
   REWORD: '수정 필요',
   ACCEPT: '확인 완료',
+  SEMANTICALLY_AMBIGUOUS: '의미 확인 필요',
   FIX: '수정 필요',
   RECHECK_REQUIRED: '재확인 필요',
   // 심사 유형
@@ -179,10 +187,33 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   API_KEY_STORED: 'API 키 저장',
 };
 
+/** Settings permission summary. Dots are allowed here; STATUS_LABELS stays enum-shaped. */
+export const ACTION_LABELS: Readonly<Record<string, string>> = {
+  'console.read': '화면 보기',
+  'connection.write': '서비스 연결 변경',
+  'discovery.approve': '서비스 확인 승인',
+  'scope.write': '접근 범위 변경',
+  'review.start': '심사 요청',
+  'improvement.write': '개선 작업 작성',
+  'agent.execute': '에이전트 실행',
+  'automation.write': '자동화 설정',
+  'settings.write': '조직 설정 변경',
+  'membership.write': '멤버 관리',
+};
+
 /** Fallback keeps the old behavior: `SOME_VALUE` → `some value`. */
 export function userLabel(value: string | null | undefined): string {
   if (!value) return '확인 필요';
-  return STATUS_LABELS[value] ?? AUDIT_ACTION_LABELS[value] ?? STATUS_LABELS[value.toUpperCase()] ?? value.replaceAll('_', ' ').toLowerCase();
+  return STATUS_LABELS[value] ?? AUDIT_ACTION_LABELS[value] ?? ACTION_LABELS[value] ?? STATUS_LABELS[value.toUpperCase()] ?? value.replaceAll('_', ' ').toLowerCase();
+}
+
+/** One sentence for the automation screen: running or not, why, and the next action. */
+export function automationStatusSentence(input: { enabled: boolean; stopReason: string | null }): string {
+  if (!input.enabled) {
+    const why = input.stopReason ? userLabel(input.stopReason) : '자동 실행이 꺼져 있음';
+    return `자동 반복은 지금 실행 중이 아니에요. 이유: ${why}. 다음으로 할 일: 심사 결과에서 개선 작업을 직접 확인하세요.`;
+  }
+  return '자동 반복이 켜져 있어요. 조건에 맞으면 다음 작업이 이어집니다. 멈추려면 자동 반복 중지를 누르세요.';
 }
 
 /** I-052: enum lists such as capabilities (DISCOVERY, READ, …) in Korean. */
@@ -200,7 +231,10 @@ export function discoveryMenuText(menu: string): string {
 
 export function auditActionLabel(value: string | null | undefined): string {
   if (!value) return '확인 필요';
-  return AUDIT_ACTION_LABELS[value] ?? STATUS_LABELS[value] ?? value.replaceAll('_', ' ').toLowerCase();
+  const known = AUDIT_ACTION_LABELS[value] ?? STATUS_LABELS[value];
+  if (known) return known;
+  if (/[가-힣]/.test(value)) return value;
+  return '기타 활동';
 }
 
 /** Fixed English display strings produced by read-only projections. */

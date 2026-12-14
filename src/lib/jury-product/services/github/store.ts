@@ -223,12 +223,24 @@ export async function finishGithubCallback(input: {
       });
       const id = existing?.id ?? randomUUID();
       if (!existing) {
+        const serviceId = randomUUID();
+        await tx.juryService.create({
+          data: {
+            id: serviceId,
+            tenantId: actor.tenantId,
+            displayName: identified.displayName,
+            createdAt: now,
+            updatedAt: now,
+          },
+        });
         await tx.juryServiceConnection.create({
           data: {
             id,
             tenantId: actor.tenantId,
+            serviceId,
             serviceKey: identified.serviceKey,
             displayName: identified.displayName,
+            connectionKind: 'GITHUB',
             accessMethod: 'OAUTH',
             status: 'CONNECTED',
             credentialRef: screened.credentialRef,
@@ -239,9 +251,21 @@ export async function finishGithubCallback(input: {
         });
         await grantOwnersOnNewConnection(tx, { tenantId: actor.tenantId, connectionId: id, creatorUserId: actor.userId });
       } else if (existing.tenantId === actor.tenantId) {
+        const serviceId = existing.serviceId ?? randomUUID();
+        if (!existing.serviceId) {
+          await tx.juryService.create({
+            data: {
+              id: serviceId,
+              tenantId: actor.tenantId,
+              displayName: identified.displayName,
+              createdAt: now,
+              updatedAt: now,
+            },
+          });
+        }
         await tx.juryServiceConnection.update({
           where: { id: existing.id },
-          data: { displayName: identified.displayName, status: 'CONNECTED' },
+          data: { displayName: identified.displayName, status: 'CONNECTED', serviceId, connectionKind: 'GITHUB' },
         });
       }
       await tx.juryAuditEvent.create({

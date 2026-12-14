@@ -26,6 +26,8 @@ test('without a Jury origin, links stay on the legacy /jury routes', () => {
   assert.equal(juryHref('/reviews/abc123', undefined, null), '/jury/reviews/abc123');
   assert.equal(juryHref('/signup', undefined, null), '/jury/signup');
   assert.equal(juryHref('/organization/create', undefined, null), '/jury/organization/create');
+  assert.equal(juryHref('/operations', undefined, null), '/jury/operations');
+  assert.equal(juryHref('/reviews', { filter: 'attention' }, null), '/jury/reviews?filter=attention');
   assert.equal(jurySignupHref(null), '/jury/signup');
   assert.equal(safeJuryNext('/jury/reviews', null), '/jury/reviews');
 });

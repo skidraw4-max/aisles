@@ -69,6 +69,7 @@ function memory() {
       const row = invitations.find((item) => item.id === id);
       if (row) row.usedAt = usedAt;
     },
+    async approveSignup() {},
   };
   return {
     invitations,
