@@ -1,4 +1,95 @@
-﻿# Plan: Android 16 target + replace AIsle app AdMob with Kakao AdFit
+# Plan: 홈 "멈춰있는 느낌" 개선 (활기 신호·정렬·참여·공급·캐시)
+
+**Status:** Phase 1 done (relative-time, home-pulse, 댓글 시 홈 캐시 무효화, 카드·행 NEW/댓글 수). Tests 31 pass, `tsc --noEmit` clean. Phase 2–4 awaiting go-ahead. 범위: 홈(`/`, `/?category=*`). 원인: 콘텐츠 부족 + 정적 UI 둘 다. 사용자 상황: 방문자는 있으나 작성·댓글이 적음.
+
+## 진단 (코드 근거)
+- `src/app/(root)/page.tsx`: `revalidate = 60`, `getHomePageQueries`는 `unstable_cache` 60초 + 태그 `home-page`.
+- `src/lib/home-feed.ts` `fetchFeedPosts`: `isFeatured:false`, `orderBy createdAt desc` 단일 정렬. 인기·댓글순 없음.
+- `src/components/HomeAllFeed.tsx`: 카드는 절대 날짜(`formatDate`)만, 게시판 행은 `[댓글수]`+조회수만. 좋아요·상대시간·NEW 없음.
+- 댓글 작성/삭제(`api/posts/[id]/comments/**`)는 `post-comments`·`post-${id}` 태그만 무효화 → 홈 캐시(`home-page`)는 최대 60초+ 지연, 댓글 수 즉시 반영 안 됨. 글 작성 쪽은 `revalidatePostCaches`로 홈 태그 무효화됨.
+- 주간 섹션(Fortune·LAUNCH 주간 TOP·BUILD 인기)은 주 단위라 주중 변화 적음.
+
+## Phase 1 — 활기 신호 + 캐시 (A, E)
+1. `src/lib/relative-time.ts`: `formatRelativeKo(iso, now)` ("방금", "N분 전", "N시간 전", "N일 전", 7일 초과는 기존 날짜), `isNewPost(iso, now, hours=24)`. 순수 함수 + 테스트.
+2. `HomeAllFeed.tsx`: 카드·게시판 행에 상대시간, `NEW` 배지, 카드에 댓글 수(💬) 추가. 게시판 행은 기존 `[댓글수]` 유지.
+3. `src/lib/home-pulse.ts` + 홈 상단 얇은 띠 `HomePulseStrip`: 최근 24시간 신규 글 수·댓글 수 요약 (`unstable_cache` 60초, 태그 `home-page`). 0이면 숨김.
+4. 캐시: 댓글 POST/DELETE 시 `revalidateTag('home-page')`, `home-page-all` 등 홈 태그도 함께 무효화 (`post-revalidate.ts`에 `revalidateHomeCaches()` 분리 후 재사용). 홈 `revalidate` 60 유지.
+
+## Phase 2 — 정렬·발견 (B)
+5. `fetchFeedPosts`에 `sort: 'latest' | 'popular' | 'comments'` 옵션. `popular` = 최근 48h 가중점수(조회·좋아요×3·댓글×5, 단순 SQL/Prisma raw 또는 후보 N건 후 앱 정렬). 기본은 `latest` 유지.
+6. `/api/feed`에 `sort` 쿼리 파라미터(허용값 화이트리스트) 추가, 캐시 키에 sort 포함.
+7. 홈 피드 상단 정렬 토글(최신/인기/댓글순) — URL `?sort=` 동기화, 기본 최신.
+8. "지금 뜨는 글" 섹션(최근 24~48h 점수 상위 5): 전체 탭에서만 노출, 데이터 부족 시 숨김.
+
+## Phase 3 — 참여 유도 (C)
+9. 빈/적은 복도 카드: "이번 주 질문" 고정 카드(ui-config 키 `home.prompt.*`로 운영 수정 가능).
+10. LOUNGE 탭에 빠른 글쓰기 진입 버튼(로그인 시 `/upload?category=LOUNGE`, 비로그인 시 로그인 유도). 인라인 에디터는 이번 범위 아님.
+11. 재방문 신호: 내 글에 새 댓글이 있으면 헤더/프로필 배지 — **별도 설계 필요**(알림 모델 없음 시 Phase 3 후속으로 분리, 이번에는 제외 가능).
+
+## Phase 4 — 콘텐츠 공급 (D, 운영)
+12. 주 1~2회 고정 시리즈(AI 뉴스 요약·주간 질문) 자동 게시 스케줄 설계: 기존 `ai-fortune`/`geeknews` 파이프라인 재사용 가능한지 확인 후 별도 계획서로 분리.
+13. `featuredOnHome` 교체 운영 루틴 문서화(`docs/`)만 포함 — 코드 변경 없음.
+
+## 테스트 (TDD, Phase별 먼저 작성)
+- `relative-time.test.ts`: 경계값(59초/1분/59분/23h/24h/7일), 미래 시각, 잘못된 ISO.
+- `home-pulse.test.ts`: 0건이면 숨김, 집계 매핑.
+- `post-revalidate.test.ts`: 댓글 변경 시 홈 태그 목록 포함.
+- `home-feed-sort.test.ts`(Phase 2): sort 화이트리스트, 알 수 없는 값 → latest, 점수 정렬 순서.
+
+## 보안·성능 점검 항목
+- sort·skip·limit 쿼리 검증/상한(기존 `/api/feed` 패턴 유지), raw SQL 사용 시 파라미터 바인딩만.
+- 홈 쿼리 추가분은 `unstable_cache` + 인덱스 확인(`Post.createdAt`, 댓글 `postId, createdAt`). N+1 금지.
+- 캐시 무효화 폭주 방지: 태그 단위 무효화만, 경로 전체 revalidate는 기존 수준 유지.
+- 클라이언트 번들: 상대시간은 `Intl` 미사용 순수 함수, 추가 라이브러리 없음.
+
+## Out of scope
+- 알림 시스템 신규 도입, 인라인 작성 에디터, 추천 알고리즘 고도화, 광고 배치 변경, Jury 제품 영역.
+
+## Done when
+- Phase 1: 홈 카드·행에 상대시간·NEW·댓글 수 표시, 댓글 작성 후 홈 목록 수치가 60초 대기 없이 갱신, 테스트 통과.
+- Phase 2: 정렬 토글 동작, 기본 최신 동일, 잘못된 sort는 안전하게 무시.
+- 각 Phase 끝에 보안·성능 리뷰 보고.
+
+---
+
+# Plan: Legal contact email → help@aisleshub.com
+
+**Status:** Done — default contact `help@aisleshub.com`, `LEGAL_LAST_REVISED` `2026년 12월 11일`. Tests pass. Vercel env `NEXT_PUBLIC_LEGAL_CONTACT_EMAIL` not set (code default applies).
+
+## Goal
+푸터·약관(법적/문의 화면) 연락처를 `help@aisleshub.com`으로 통일하고, 법적 개정일을 오늘(`2026년 12월 11일`)로 갱신한다.
+
+## Context
+- 단일 소스: `src/lib/legal-site.ts` → `getLegalContactEmail()` (기본값 현재 `skidraw4@gmail.com`)
+- 소비처: `SiteFooter`, `/legal/privacy`, `/legal/child-safety`, `/support`, 콘텐츠·CSAE 신고 mailto
+- `/legal/terms`에는 이메일 하드코딩 없음. `LEGAL_LAST_REVISED`만 표시 → 개정일 변경으로 약관 반영
+- `NEXT_PUBLIC_LEGAL_CONTACT_EMAIL`이 설정돼 있으면 env가 기본값보다 우선
+
+## Assumptions (미응답 항목)
+1. **범위 A**: `getLegalContactEmail` 기본값 변경 → 푸터·법적·문의·신고 경로 전부 동일 주소
+2. **코드 기본값 변경** + 배포 시 env가 있으면 `help@aisleshub.com`으로 맞춤(있으면)
+
+## Implementation
+1. **TDD**: `src/lib/legal-site.test.ts` 추가  
+   - env 미설정 시 `getLegalContactEmail()` === `help@aisleshub.com`  
+   - `LEGAL_LAST_REVISED` === `2026년 12월 11일`
+2. **코드**: `legal-site.ts`  
+   - fallback: `help@aisleshub.com`  
+   - `LEGAL_LAST_REVISED = '2026년 12월 11일'`
+3. **배포 확인**: Vercel `NEXT_PUBLIC_LEGAL_CONTACT_EMAIL` 존재 여부 확인 후, 있으면 `help@aisleshub.com`으로 업데이트(승인 후)
+
+## Out of scope
+- GitHub/X 소셜 핸들(`skidraw4`) 변경
+- 시행일(`2026년 4월 10일` 등) 문구 변경 — “본 개정 반영 / 최종 수정일”만 `LEGAL_LAST_REVISED`로 갱신
+
+## Done when
+- 테스트 통과
+- 푸터·privacy·support mailto가 `help@aisleshub.com`
+- 약관/개인정보/아동안전/support 최종 수정일이 `2026년 12월 11일`
+
+---
+
+# Plan: Android 16 target + replace AIsle app AdMob with Kakao AdFit
 
 **Status:** Implemented; Play upload pending signed release keystore.
 

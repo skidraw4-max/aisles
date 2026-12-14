@@ -1,12 +1,12 @@
 /** 법적 페이지 공통 — 애드센스·개인정보보호법 고지용 */
-export const LEGAL_LAST_REVISED = '2026년 6월 17일';
+export const LEGAL_LAST_REVISED = '2026년 12월 11일';
 
 /** 아동 안전(CSAE) 정책 공개 URL 경로 */
 export const CHILD_SAFETY_POLICY_PATH = '/legal/child-safety';
 
 /** 개인정보 보호책임자·법적 문의 (NEXT_PUBLIC_LEGAL_CONTACT_EMAIL 미설정 시 기본값) */
 export function getLegalContactEmail(): string {
-  return process.env.NEXT_PUBLIC_LEGAL_CONTACT_EMAIL?.trim() || 'skidraw4@gmail.com';
+  return process.env.NEXT_PUBLIC_LEGAL_CONTACT_EMAIL?.trim() || 'help@aisleshub.com';
 }
 
 /** 아동 안전 담당자 표시명 */

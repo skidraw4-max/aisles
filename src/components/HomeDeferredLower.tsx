@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import type { Category } from '@prisma/client';
 import type { FeedPostJson } from '@/lib/home-feed';
+import type { FeedSort } from '@/lib/feed-sort';
 import { AdBanner } from '@/components/AdBanner';
 import { LaunchFeedSlider, type LaunchFeedSlide } from '@/components/LaunchFeedSlider';
 import { TodaysBest } from '@/components/TodaysBest';
@@ -18,8 +19,11 @@ export type HomeDeferredLowerProps = {
   recentAside: ReactNode;
   filterCategory: Category | null;
   launchSlides: LaunchFeedSlide[];
+  /** 피드 바로 위 정렬 토글 등 */
+  feedToolbar?: ReactNode;
   homeAllFeed: {
     feedKey: string;
+    sort: FeedSort;
     category: Category | null;
     excludeIds: string[];
     initialPosts: FeedPostJson[];
@@ -36,6 +40,7 @@ export function HomeDeferredLower({
   recentAside,
   filterCategory,
   launchSlides,
+  feedToolbar,
   homeAllFeed,
 }: HomeDeferredLowerProps) {
   const m = useUiLabels();
@@ -71,8 +76,10 @@ export function HomeDeferredLower({
           </div>
         ) : null}
         {!filterCategory ? <h2 className={styles.allFeedSectionHeading}>{allHeading}</h2> : null}
+        {feedToolbar}
         <HomeAllFeed
           key={homeAllFeed.feedKey}
+          sort={homeAllFeed.sort}
           category={homeAllFeed.category}
           excludeIds={homeAllFeed.excludeIds}
           initialPosts={homeAllFeed.initialPosts}

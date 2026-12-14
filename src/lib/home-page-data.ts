@@ -5,6 +5,7 @@ import { fetchHomeLaunchBannerPosts } from '@/lib/ugc-hub.server';
 import { ALL_CARD_FEED_INITIAL_COUNT } from '@/lib/home-all-card-feed';
 import { fetchFeedPosts, type HomeFeedPost } from '@/lib/home-feed';
 import { reviveHomePageCache, serializeHomePageCache } from '@/lib/home-page-cache';
+import type { FeedSort } from '@/lib/feed-sort';
 
 function parseCategoryKey(categoryKey: string): Category | null {
   if (categoryKey === 'all') return null;
@@ -44,13 +45,17 @@ async function fetchRecentSidebar() {
   });
 }
 
-async function fetchHomePageQueriesUncached(categoryKey: string): Promise<HomePageQueries> {
+async function fetchHomePageQueriesUncached(
+  categoryKey: string,
+  sort: FeedSort
+): Promise<HomePageQueries> {
   const filterCategory = parseCategoryKey(categoryKey);
 
   const [recentAll, firstHomeFeed, launchBannerPosts] = await Promise.all([
     fetchRecentSidebar(),
     fetchFeedPosts(0, initialHomeFeedTake(filterCategory), filterCategory, [], {
       excludeLoungeGossipFromAll: !filterCategory,
+      sort,
     }),
     filterCategory ? Promise.resolve([] as HomeFeedPost[]) : fetchHomeLaunchBannerPosts(3),
   ]);
@@ -63,10 +68,13 @@ async function fetchHomePageQueriesUncached(categoryKey: string): Promise<HomePa
  * `unstable_cache` JSON 직렬화로 Date가 문자열이 되므로 ISO로 저장한 뒤 Date로 복원한다.
  * 조회 실패 시 throw — 빈 `{ posts:[] }`를 캐시에 심지 않는다 (클라이언트 1회 재시도로 복구).
  */
-export async function getHomePageQueries(categoryKey: string): Promise<HomePageQueries> {
+export async function getHomePageQueries(
+  categoryKey: string,
+  sort: FeedSort = 'latest'
+): Promise<HomePageQueries> {
   const cached = await unstable_cache(
-    async () => serializeHomePageCache(await fetchHomePageQueriesUncached(categoryKey)),
-    ['home-page-queries-v2-clip', categoryKey],
+    async () => serializeHomePageCache(await fetchHomePageQueriesUncached(categoryKey, sort)),
+    ['home-page-queries-v2-clip', categoryKey, sort],
     {
       revalidate: HOME_PAGE_REVALIDATE_SEC,
       tags: ['home-page', `home-page-${categoryKey}`],

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { parseFeedExcludeIds } from '@/lib/feed-exclude';
 import { parseHomeCategoryQuery } from '@/lib/post-categories';
+import { parseFeedSort } from '@/lib/feed-sort';
 import {
   fetchFeaturedForHome,
   fetchFeedPosts,
@@ -30,8 +31,11 @@ export async function GET(req: NextRequest) {
     const excludeIds = parseFeedExcludeIds(url.searchParams.get('exclude'));
     const excludeCommunity = url.searchParams.get('excludeCommunity') === '1';
 
+    const sort = parseFeedSort(url.searchParams.get('sort'));
+
     const { posts, hasMore } = await fetchFeedPosts(skip, limit, category, excludeIds, {
       excludeLoungeGossipFromAll: excludeCommunity && category === null,
+      sort,
     });
     return NextResponse.json(
       { posts: posts.map(serializeFeedPost), hasMore },

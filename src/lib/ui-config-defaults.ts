@@ -235,6 +235,20 @@ export const UI_CONFIG_SEED: readonly UiConfigSeedRow[] = [
     value: '아직 게시글이 없습니다.',
     description: '최근 글 빈 상태 (업로드 링크 앞)',
   },
+
+  // 이번 주 질문 카드 (홈 전체·AI 트렌드 복도)
+  {
+    key: 'home.prompt.enabled',
+    value: '1',
+    description: '이번 주 질문 카드 노출 (1=노출, 0=숨김)',
+  },
+  { key: 'home.prompt.title', value: '이번 주 질문', description: '이번 주 질문 카드 제목' },
+  {
+    key: 'home.prompt.body',
+    value: '이번 주 가장 유용했던 AI 도구나 프롬프트를 한 줄로 공유해 주세요.',
+    description: '이번 주 질문 카드 본문 (매주 교체)',
+  },
+  { key: 'home.prompt.cta', value: '이야기 남기기', description: '이번 주 질문 카드 버튼' },
 ] as const;
 
 /** 시드/폴백용 key → value 맵 */

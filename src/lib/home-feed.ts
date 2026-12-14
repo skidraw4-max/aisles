@@ -2,6 +2,13 @@ import { Prisma } from '@prisma/client';
 import type { Category } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { clipHomeFeedContent } from '@/lib/home-feed-resilience';
+import {
+  FEED_SORT_CANDIDATE_LIMIT,
+  feedSortSince,
+  paginateSorted,
+  sortFeedPosts,
+  type FeedSort,
+} from '@/lib/feed-sort';
 
 /** 피드·쇼케이스에 필요한 Post 스칼라만 조회 (aiFortunePayload·원문 URL 등 대용량 컬럼 제외) */
 export const HOME_FEED_SELECT = {
@@ -75,6 +82,8 @@ export async function fetchFeaturedForHome(category: Category | null): Promise<H
 export type FetchFeedPostsOptions = {
   /** 전체(ALL) 카드 피드에서 라운지·가십 글 제외 */
   excludeLoungeGossipFromAll?: boolean;
+  /** 정렬. 기본 latest. AI_FORTUNE 복도는 항상 주차순(latest)으로 고정. */
+  sort?: FeedSort;
 };
 
 /**
@@ -101,6 +110,24 @@ export async function fetchFeedPosts(
           : {}),
       ...(excludeIds.length > 0 ? { id: { notIn: excludeIds } } : {}),
     };
+
+    const sort: FeedSort = category === 'AI_FORTUNE' ? 'latest' : (options.sort ?? 'latest');
+
+    if (sort !== 'latest') {
+      const now = new Date();
+      const candidates = await prisma.post.findMany({
+        where: { ...where, createdAt: { gte: feedSortSince(now) } },
+        orderBy: { createdAt: 'desc' },
+        take: FEED_SORT_CANDIDATE_LIMIT,
+        select: HOME_FEED_SELECT,
+      });
+      const { posts: page, hasMore } = paginateSorted(
+        sortFeedPosts(candidates, sort, now),
+        skip,
+        take
+      );
+      return { posts: page.map(clipFeedPostContent), hasMore };
+    }
 
     const orderBy: Prisma.PostOrderByWithRelationInput | Prisma.PostOrderByWithRelationInput[] =
       category === 'AI_FORTUNE'

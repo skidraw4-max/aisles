@@ -1,0 +1,34 @@
+import { unstable_cache } from 'next/cache';
+import { prisma } from '@/lib/prisma';
+import {
+  homePulseSince,
+  normalizeHomePulse,
+  type HomePulse,
+} from '@/lib/home-pulse-format';
+
+const HOME_PULSE_REVALIDATE_SEC = 60;
+
+async function fetchHomePulseUncached(): Promise<HomePulse> {
+  const since = homePulseSince(new Date());
+  const [posts24h, comments24h] = await Promise.all([
+    prisma.post.count({ where: { createdAt: { gte: since } } }),
+    prisma.comment.count({ where: { createdAt: { gte: since } } }),
+  ]);
+  return normalizeHomePulse({ posts24h, comments24h });
+}
+
+/**
+ * 최근 24시간 신규 글·댓글 수. 장식 요소이므로 조회 실패 시 null(띠 숨김) — 홈 렌더를 막지 않는다.
+ * 태그 `home-page`로 글·댓글 변경 시 함께 무효화된다.
+ */
+export async function getHomePulse(): Promise<HomePulse | null> {
+  try {
+    return await unstable_cache(fetchHomePulseUncached, ['home-pulse-v1'], {
+      revalidate: HOME_PULSE_REVALIDATE_SEC,
+      tags: ['home-page', 'home-pulse'],
+    })();
+  } catch (err) {
+    console.error('[getHomePulse]', err);
+    return null;
+  }
+}

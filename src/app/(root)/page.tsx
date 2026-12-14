@@ -6,6 +6,12 @@ import { RecentPostListThumb } from '@/components/RecentPostListThumb';
 import { HomeMainHero } from '@/components/HomeMainHero';
 import { HomeHeroCarousel } from '@/components/HomeHeroCarousel';
 import { HomeContentTabs } from '@/components/HomeContentTabs';
+import { HomePulseStrip } from '@/components/HomePulseStrip';
+import { HomeFeedSortToggle } from '@/components/HomeFeedSortToggle';
+import { HomePromptCard } from '@/components/HomePromptCard';
+import { homePromptCard } from '@/lib/home-prompt';
+import { parseFeedSort, type FeedSort } from '@/lib/feed-sort';
+import { getHomePulse } from '@/lib/home-pulse.server';
 import { HomeLeaderboardBanner } from '@/components/HomeLeaderboardBanner';
 import { HomeQuasarBoard, HomeQuasarBoardSkeleton } from '@/components/HomeQuasarBoard';
 import { HomeDeferredLower } from '@/components/HomeDeferredLower';
@@ -115,20 +121,31 @@ export default async function HomePage({ searchParams }: PageProps) {
         : null;
 
   const cacheKey = categoryKeyForCache(filterCategory);
+  /** AI_FORTUNE는 주차순 고정 — 정렬 토글 없음 */
+  const feedSort: FeedSort =
+    filterCategory === 'AI_FORTUNE' ? 'latest' : parseFeedSort(sp.sort);
   const showFortuneCard = !filterCategory || filterCategory === 'LOUNGE';
   const buildHub = !filterCategory || filterCategory === 'BUILD';
   const ugcWeeklyHome = !filterCategory;
   const ugcWeekly =
     filterCategory === 'BUILD' || filterCategory === 'LAUNCH' ? filterCategory : null;
 
-  const [uiResult, homeResult, fortuneResult, buildResult, weeklyResult, weeklyLaunchResult] =
-    await Promise.allSettled([
+  const [
+    uiResult,
+    homeResult,
+    fortuneResult,
+    buildResult,
+    weeklyResult,
+    weeklyLaunchResult,
+    pulseResult,
+  ] = await Promise.allSettled([
       getAllUiLabels(),
-      getHomePageQueries(cacheKey),
+      getHomePageQueries(cacheKey, feedSort),
       showFortuneCard ? fetchLatestAiFortunePost() : Promise.resolve(null),
       buildHub ? fetchBuildPopularWeekly(5) : Promise.resolve([]),
       ugcWeekly ? fetchUgcWeeklyTop(ugcWeekly, 5) : Promise.resolve([]),
       ugcWeeklyHome ? fetchUgcWeeklyTop('LAUNCH', 3) : Promise.resolve([]),
+      !filterCategory ? getHomePulse() : Promise.resolve(null),
     ]);
 
   const ui = uiResult.status === 'fulfilled' ? uiResult.value : ({} as Record<string, string>);
@@ -141,6 +158,8 @@ export default async function HomePage({ searchParams }: PageProps) {
   const weeklyTop = weeklyResult.status === 'fulfilled' ? weeklyResult.value : [];
   const weeklyLaunchHome =
     weeklyLaunchResult.status === 'fulfilled' ? weeklyLaunchResult.value : [];
+  const homePulse = pulseResult.status === 'fulfilled' ? pulseResult.value : null;
+  const promptCard = homePromptCard(ui);
 
   const launchSlides = launchBannerPosts.map((p) => ({
     id: p.id,
@@ -219,6 +238,7 @@ export default async function HomePage({ searchParams }: PageProps) {
         )}
 
         <section className={styles.section} style={{ paddingTop: 12, paddingBottom: 8 }}>
+          {!filterCategory ? <HomePulseStrip pulse={homePulse} /> : null}
           <Suspense fallback={<div className={styles.contentTabBarFallback} aria-hidden />}>
             <HomeContentTabs />
           </Suspense>
@@ -253,6 +273,9 @@ export default async function HomePage({ searchParams }: PageProps) {
           <HomeDeferredLower
             mainFeedPrefix={
               <>
+                {!filterCategory || filterCategory === 'LOUNGE' ? (
+                  <HomePromptCard card={promptCard} />
+                ) : null}
                 {!filterCategory ? (
                   <UgcCorridorCrossPromo variant="homeAll" />
                 ) : null}
@@ -351,8 +374,16 @@ export default async function HomePage({ searchParams }: PageProps) {
             }
             filterCategory={filterCategory}
             launchSlides={launchSlides}
+            feedToolbar={
+              filterCategory === 'AI_FORTUNE' ? null : (
+                <Suspense fallback={<div className={styles.feedSortBar} aria-hidden />}>
+                  <HomeFeedSortToggle active={feedSort} />
+                </Suspense>
+              )
+            }
             homeAllFeed={{
-              feedKey: filterCategory ?? 'all',
+              feedKey: `${filterCategory ?? 'all'}:${feedSort}`,
+              sort: feedSort,
               category: filterCategory,
               excludeIds: [],
               initialPosts: firstHomeFeed.posts.map(serializeFeedPost),

@@ -2546,6 +2546,170 @@
   background: rgba(139, 92, 246, 0.2);
 }
 
+/* 홈 — 최근 24시간 활동 요약 띠 */
+.homePulseStrip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 8px;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: var(--type-12);
+  font-weight: 600;
+  color: #d4d4d8;
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.25);
+}
+
+.homePulseDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55);
+  animation: homePulseBeat 2.2s ease-out infinite;
+}
+
+@keyframes homePulseBeat {
+  0% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(74, 222, 128, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .homePulseDot {
+    animation: none;
+  }
+}
+
+/* 이번 주 질문 카드 */
+.homePromptCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 14px;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(56, 189, 248, 0.08));
+  border: 1px solid rgba(167, 139, 250, 0.35);
+}
+
+.homePromptText {
+  min-width: 0;
+}
+
+.homePromptTitle {
+  margin: 0 0 0.2rem;
+  font-size: var(--type-12);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #c4b5fd;
+}
+
+.homePromptBody {
+  margin: 0;
+  font-size: var(--type-14, 0.9375rem);
+  font-weight: 600;
+  line-height: 1.45;
+  color: #f4f4f5;
+}
+
+.homePromptCta {
+  flex-shrink: 0;
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  font-size: var(--type-13);
+  font-weight: 800;
+  color: #1e1b4b;
+  background: #c4b5fd;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.homePromptCta:hover {
+  background: #ddd6fe;
+}
+
+@media (max-width: 560px) {
+  .homePromptCard {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .homePromptCta {
+    text-align: center;
+  }
+}
+
+/* 피드 정렬 토글 */
+.feedSortBar {
+  margin: 0 0 12px;
+}
+
+.feedSortList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.feedSortBtn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  font-size: var(--type-13);
+  font-weight: 600;
+  color: #a1a1aa;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition:
+    color 0.14s ease,
+    background 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.feedSortBtn:hover {
+  color: #e4e4e7;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.feedSortBtnActive {
+  color: #f5f3ff;
+  font-weight: 800;
+  background: rgba(139, 92, 246, 0.18);
+  border-color: rgba(167, 139, 250, 0.5);
+}
+
+/* 상대시간 NEW 배지 */
+.feedNewBadge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #052e16;
+  background: #4ade80;
+  line-height: 1.3;
+}
+
+.feedCardStats {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
 .contentTabBarFallback {
   min-height: 2.75rem;
   width: 100%;

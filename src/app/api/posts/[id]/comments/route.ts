@@ -3,6 +3,7 @@ import { revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { getUserFromBearer } from '@/lib/auth-bearer';
 import { ensurePrismaUser } from '@/lib/ensure-user';
+import { revalidateHomeCaches } from '@/lib/post-revalidate';
 import { notifyPostAuthorOfComment } from '@/lib/community-metrics/notify-comment';
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -81,6 +82,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
 
     revalidateTag('post-comments');
     revalidateTag(`post-${postId}`);
+    revalidateHomeCaches();
 
     void notifyPostAuthorOfComment({
       postId,

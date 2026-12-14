@@ -28,6 +28,9 @@ import { AdBanner } from '@/components/AdBanner';
 import { FeedPostLink } from '@/components/FeedPostLink';
 import { homeFeedSurface } from '@/lib/ga4';
 import { shouldClientRetryEmptyFeed } from '@/lib/home-feed-resilience';
+import { formatRelativeKo, isNewPost } from '@/lib/relative-time';
+import type { FeedSort } from '@/lib/feed-sort';
+import { useNow } from '@/lib/use-now';
 import styles from '@/app/(root)/page.module.css';
 
 const PAGE_SIZE = 12;
@@ -57,15 +60,29 @@ function commentCount(post: FeedPostJson): number {
   return post.commentCount ?? 0;
 }
 
-function CardFooter({ username, likeCount }: { username: string; likeCount: number }) {
+function CardFooter({
+  username,
+  likeCount,
+  commentCount: comments,
+}: {
+  username: string;
+  likeCount: number;
+  commentCount: number;
+}) {
   return (
     <div className={styles.cardFooter}>
       <span className={styles.cardAuthor}>{username}</span>
-      <span className={styles.likeStamp} title="좋아요">
-        <span className={styles.heartIcon} aria-hidden>
-          ♡
+      <span className={styles.feedCardStats}>
+        <span className={styles.likeStamp} title="댓글">
+          <span aria-hidden>💬</span>
+          <span className={styles.likeNum}>{comments}</span>
         </span>
-        <span className={styles.likeNum}>{likeCount}</span>
+        <span className={styles.likeStamp} title="좋아요">
+          <span className={styles.heartIcon} aria-hidden>
+            ♡
+          </span>
+          <span className={styles.likeNum}>{likeCount}</span>
+        </span>
       </span>
     </div>
   );
@@ -75,12 +92,16 @@ function FeedPostCard({
   post,
   imagePriority,
   surface,
+  now,
 }: {
   post: FeedPostJson;
   imagePriority?: boolean;
   surface: string;
+  now: Date | null;
 }) {
   const badge = useCorridorLabel(post.category);
+  const relative = now ? formatRelativeKo(post.createdAt, now) : null;
+  const showNew = now ? isNewPost(post.createdAt, now) : false;
   return (
     <div className={styles.feedCardWrap}>
       <FeedPostLink
@@ -109,8 +130,17 @@ function FeedPostCard({
               {post.content.length > 120 ? `${post.content.slice(0, 120)}…` : post.content}
             </p>
           ) : null}
-          <p className={styles.feedCardDate}>{formatDate(post.createdAt)}</p>
-          <CardFooter username={post.author.username} likeCount={post.likeCount} />
+          <p className={styles.feedCardDate}>
+            {showNew ? <span className={styles.feedNewBadge}>NEW</span> : null}{' '}
+            <time dateTime={post.createdAt} title={formatDate(post.createdAt)}>
+              {relative ?? formatDate(post.createdAt)}
+            </time>
+          </p>
+          <CardFooter
+            username={post.author.username}
+            likeCount={post.likeCount}
+            commentCount={commentCount(post)}
+          />
         </div>
       </FeedPostLink>
     </div>
@@ -135,6 +165,7 @@ function FeedBoardRow({
   hideAuthor,
   showFortuneWeek,
   surface,
+  now,
 }: {
   post: FeedPostJson;
   gossipReportStyle: boolean;
@@ -142,8 +173,10 @@ function FeedBoardRow({
   hideAuthor: boolean;
   showFortuneWeek?: boolean;
   surface: string;
+  now: Date | null;
 }) {
   const cc = commentCount(post);
+  const showNew = now ? isNewPost(post.createdAt, now) : false;
   const hasMedia = Boolean(post.thumbnail?.trim());
   const weekMeta = showFortuneWeek ? fortuneBoardMeta(post) : null;
 
@@ -180,6 +213,7 @@ function FeedBoardRow({
               </span>
             ) : null}
             <span className={styles.feedBoardTitleStr}>{post.title}</span>
+            {showNew ? <span className={styles.feedNewBadge}>NEW</span> : null}
             <span className={styles.feedBoardCommentBadge} title={`댓글 ${cc}개`}>
               [{cc}]
             </span>
@@ -339,6 +373,7 @@ function FeedBoardTable({
   hideAuthor,
   showFortuneWeek,
   surface,
+  now,
 }: {
   items: FeedListItem<FeedPostJson>[];
   gossipReportStyle: boolean;
@@ -346,6 +381,7 @@ function FeedBoardTable({
   hideAuthor: boolean;
   showFortuneWeek?: boolean;
   surface: string;
+  now: Date | null;
 }) {
   return (
     <>
@@ -375,6 +411,7 @@ function FeedBoardTable({
                   hideAuthor={hideAuthor}
                   showFortuneWeek={showFortuneWeek}
                   surface={surface}
+                  now={now}
                 />
               ) : (
                 <li key={`board-ad-${item.slotIndex}`} className={styles.feedBoardAdRow}>
@@ -390,13 +427,21 @@ function FeedBoardTable({
 }
 
 type Props = {
+  sort?: FeedSort;
   category: Category | null;
   excludeIds: string[];
   initialPosts: FeedPostJson[];
   initialHasMore: boolean;
 };
 
-export function HomeAllFeed({ category, excludeIds, initialPosts, initialHasMore }: Props) {
+export function HomeAllFeed({
+  sort = 'latest',
+  category,
+  excludeIds,
+  initialPosts,
+  initialHasMore,
+}: Props) {
+  const now = useNow();
   const [posts, setPosts] = useState<FeedPostJson[]>(initialPosts);
   const [hasMore, setHasMore] = useState(initialHasMore);
   /** 빈 SSR이면 첫 페인트부터 로딩 표시 (잘못된 empty 메시지 깜빡임 방지) */
@@ -410,6 +455,7 @@ export function HomeAllFeed({ category, excludeIds, initialPosts, initialHasMore
     ? `&category=${encodeURIComponent(categoryToHomeQuery(category))}`
     : '';
   const excludeCommunityQs = category === null ? '&excludeCommunity=1' : '';
+  const sortQs = sort !== 'latest' ? `&sort=${sort}` : '';
 
   const boardList = isFeedBoardListCategory(category);
   const gossipReportStyle = category === 'GOSSIP';
@@ -445,7 +491,7 @@ export function HomeAllFeed({ category, excludeIds, initialPosts, initialHasMore
       abortRef.current?.abort();
       const ac = new AbortController();
       abortRef.current = ac;
-      const base = `/api/feed?skip=${skip}&limit=${PAGE_SIZE}${catQs}${excludeQs}${excludeCommunityQs}`;
+      const base = `/api/feed?skip=${skip}&limit=${PAGE_SIZE}${catQs}${excludeQs}${excludeCommunityQs}${sortQs}`;
       try {
         const data = await fetchJson(base, ac.signal);
         if (replace) {
@@ -472,7 +518,7 @@ export function HomeAllFeed({ category, excludeIds, initialPosts, initialHasMore
         }
       }
     },
-    [fetchJson, excludeQs, catQs, excludeCommunityQs]
+    [fetchJson, excludeQs, catQs, excludeCommunityQs, sortQs]
   );
 
   /** SSR/캐시가 빈 피드를 내려줘도 /api/feed로 1회 복구 */
@@ -564,6 +610,7 @@ export function HomeAllFeed({ category, excludeIds, initialPosts, initialHasMore
             hideAuthor={hideAuthor}
             showFortuneWeek
             surface={feedSurface}
+            now={now}
           />
           {posts.length > 1 ? (
             <>
@@ -575,6 +622,7 @@ export function HomeAllFeed({ category, excludeIds, initialPosts, initialHasMore
                 hideAuthor={hideAuthor}
                 showFortuneWeek
                 surface={feedSurface}
+                now={now}
               />
             </>
           ) : null}
@@ -586,13 +634,14 @@ export function HomeAllFeed({ category, excludeIds, initialPosts, initialHasMore
           showDateInMeta={loungeDateMeta}
           hideAuthor={hideAuthor}
           surface={feedSurface}
+          now={now}
         />
       ) : (
         <ul className={styles.allFeed}>
           {cardGridWithAds!.map((item, i) =>
             item.type === 'post' ? (
               <li key={item.post.id}>
-                <FeedPostCard post={item.post} imagePriority={i < 4} surface={feedSurface} />
+                <FeedPostCard post={item.post} imagePriority={i < 4} surface={feedSurface} now={now} />
               </li>
             ) : (
               <li key={`feed-ad-${item.slotIndex}`} className={styles.feedAdRow}>
