@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"/>
+  <title>AIsles Jury 사용자 매뉴얼 v1.4</title>
+  <style>
+@page {
+  size: A4;
+  margin: 14mm 15mm 18mm 15mm;
+}
+@page :first {
+  margin: 0;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+body {
+  margin: 0;
+  font-family: "Pretendard Variable", "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", system-ui, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.62;
+  color: #1e293b;
+  background: #fff;
+}
+
+.cover {
+  min-height: 297mm;
+  padding: 22mm 20mm;
+  background: linear-gradient(145deg, #0a1220 0%, #0e1a2c 42%, #132238 100%);
+  color: #eef4ff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  page-break-after: always;
+  position: relative;
+  overflow: hidden;
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  top: -20%;
+  right: -10%;
+  width: 55%;
+  height: 55%;
+  background: radial-gradient(circle, rgba(142, 231, 207, 0.14) 0%, transparent 68%);
+  pointer-events: none;
+}
+.cover::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #8ee7cf, #72c7f3, #8ee7cf);
+}
+.cover-eyebrow {
+  font-size: 9pt;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #9fd0c8;
+  margin: 0 0 12mm;
+}
+.cover-title {
+  font-size: 32pt;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  margin: 0 0 6mm;
+  line-height: 1.15;
+}
+.cover-sub {
+  font-size: 12pt;
+  color: #b7c9de;
+  max-width: 130mm;
+  margin: 0 0 14mm;
+  line-height: 1.55;
+}
+.cover-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3mm 8mm;
+  font-size: 10pt;
+  border: 1px solid rgba(159, 208, 200, 0.28);
+  border-radius: 10px;
+  padding: 6mm 7mm;
+  background: rgba(19, 34, 56, 0.55);
+  max-width: 95mm;
+}
+.cover-meta dt { color: #94a3b8; font-weight: 600; margin: 0; }
+.cover-meta dd { margin: 0; color: #f1f5f9; }
+.cover-foot {
+  font-size: 8.5pt;
+  color: #64748b;
+  margin: 0;
+}
+
+.doc-body { padding: 0; }
+
+.chapter {
+  break-before: page;
+  page-break-before: always;
+  padding-top: 2mm;
+}
+.doc-body > .section-title:first-child,
+.doc-body > p:first-child { margin-top: 0; }
+.intro-block { margin-bottom: 4mm; }
+
+.chapter-title {
+  font-size: 17pt;
+  font-weight: 750;
+  color: #0f172a;
+  margin: 0 0 5mm;
+  padding: 0 0 3mm 4mm;
+  border-left: 4px solid #8ee7cf;
+  letter-spacing: -0.01em;
+}
+.section-title {
+  font-size: 13pt;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 7mm 0 3mm;
+}
+h3 {
+  font-size: 11pt;
+  font-weight: 700;
+  color: #334155;
+  margin: 5mm 0 2mm;
+}
+p { margin: 0 0 3mm; }
+.lead-label {
+  font-weight: 700;
+  color: #0f172a;
+  margin: 4mm 0 2mm;
+}
+
+ul, ol { margin: 0 0 4mm; padding-left: 5mm; }
+li { margin-bottom: 1.5mm; }
+ul.checklist { list-style: none; padding-left: 0; }
+ul.checklist li {
+  padding-left: 6mm;
+  position: relative;
+}
+ul.checklist li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 3.2mm;
+  height: 3.2mm;
+  border: 1.5px solid #64748b;
+  border-radius: 1px;
+}
+
+.table-wrap { margin: 3mm 0 5mm; overflow: hidden; border-radius: 8px; border: 1px solid #e2e8f0; }
+table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+th, td { padding: 2.8mm 3.5mm; text-align: left; vertical-align: top; border-bottom: 1px solid #e2e8f0; }
+tr:last-child td, tr:last-child th { border-bottom: none; }
+th { background: #f8fafc; color: #475569; font-weight: 700; }
+td { background: #fff; }
+
+blockquote.callout {
+  margin: 4mm 0;
+  padding: 3.5mm 4mm 3.5mm 4.5mm;
+  border-left: 3px solid #72c7f3;
+  background: #f0f9ff;
+  color: #0c4a6e;
+  border-radius: 0 8px 8px 0;
+  font-size: 9.8pt;
+}
+
+hr.sep { border: none; border-top: 1px solid #e2e8f0; margin: 6mm 0; }
+
+strong { color: #0f172a; font-weight: 700; }
+
+.footer-note {
+  margin-top: 8mm;
+  padding-top: 4mm;
+  border-top: 1px solid #e2e8f0;
+  font-size: 9pt;
+  color: #64748b;
+  font-style: italic;
+}
+
+.doc-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 8pt;
+  color: #94a3b8;
+  padding: 2mm;
+}
+</style>
+</head>
+<body>
+  <section class="cover">
+    <div>
+      <p class="cover-eyebrow">AISLES STUDIO</p>
+      <h1 class="cover-title">AIsles Jury</h1>
+      <p class="cover-sub">가입 승인부터 서비스 연결, 심사 요청, 결과 확인, 개선 기록까지 지금 화면 기준으로 따라 하는 안내서</p>
+      <dl class="cover-meta">
+        <dt>버전</dt><dd>1.4</dd>
+        <dt>기준</dt><dd>화면 기준 2026.12</dd>
+        <dt>대상</dt><dd>Jury 작업 공간 이용자</dd>
+      </dl>
+    </div>
+    <p class="cover-foot">개선 제안 · 서비스 추가 · 계좌이체</p>
+  </section>
+  <main class="doc-body">
+    <h2 class="section-title">이 매뉴얼의 범위</h2>
+<p>서비스 이용자가 <strong>지금 화면</strong>에서 하는 일을 설명합니다. 메뉴 이름, 결론 이름, 개선 상태 이름은 화면에 보이는 말을 그대로 씁니다.</p>
+<p><strong>v1.4에서 맞춘 내용</strong></p>
+<ul>
+<li>로그인 전 매뉴얼은 랜딩 바닥, 로그인, 가입 화면에 있습니다. 랜딩 상단 메뉴에는 없습니다.</li>
+<li>홈의 오른쪽 버튼은 지금 상태에 따라 바뀝니다. 서비스가 없으면 <strong>서비스 추가</strong>입니다.</li>
+<li><strong>심사 요청</strong>은 먼저 <strong>서비스에서 화면 심사하기</strong>를 안내합니다.</li>
+<li>개선 제안은 토론 핵심 다음에 옵니다. 카드 제목은 제안이고, 이견은 저장된 것만 <strong>토론에서 남은 이견</strong>으로 보입니다.</li>
+<li>이용권의 남은 횟수는 날짜로 사라지지 않습니다. 결제 수단은 계좌이체만입니다.</li>
+</ul>
+<hr class="sep"/>
+<section class="chapter">
+<h2 class="chapter-title">01 시작하기</h2>
+<h3>가입과 로그인</h3>
+<ol>
+<li>회원가입 화면에서 이메일·비밀번호로 <strong>계정 만들기</strong>, 또는 Google로 계속하기. 비밀번호는 <strong>6자 이상</strong>입니다. 동의는 <strong>Jury 이용약관</strong>과 <strong>개인정보 안내</strong>를 한 체크에 담습니다.</li>
+<li>이미 가입된 이메일이면 안내에 따라 로그인. 로그인 화면의 <strong>비밀번호 찾기</strong>는 재설정 안내 메일을 보냅니다.</li>
+<li>로그인 뒤 조직과 역할을 확인</li>
+</ol>
+<p>로그인 전 매뉴얼은 랜딩 화면 바닥, 로그인 화면, 가입 화면에 있습니다. 랜딩 상단 메뉴에는 매뉴얼이 없습니다.</p>
+<p>새로 가입한 계정은 바로 작업 공간이 열리지 않습니다. <strong>가입 승인을 기다리고 있어요</strong> 화면이 나오면, 관리자가 확인한 뒤에 <strong>다시 확인</strong>을 누릅니다. 거절되면 <strong>가입이 승인되지 않았어요</strong>와 사유가 보입니다.</p>
+<h3>조직과 역할</h3>
+<div class="table-wrap"><table>
+<tr><th>상황</th><th>화면에서 할 일</th></tr>
+<tr><td>아직 조직에 속하지 않음</td><td><strong>조직 만들기</strong> 또는 초대 수락. 가입 승인이 끝나기 전에는 조직을 만들 수 없어요.</td></tr>
+<tr><td>여러 조직에 소속</td><td>화면을 열 수 없어요. 관리자에게 조직 정리를 요청</td></tr>
+<tr><td>소유자·관리자</td><td>멤버, 초대, 서비스 접근 권한, 운영 지표</td></tr>
+<tr><td>보기 전용</td><td>내용 열람. 저장 버튼은 권한이 없으면 동작하지 않아요.</td></tr>
+</table></div>
+<p><strong>가입 관리</strong>는 왼쪽 메뉴의 기본 항목이 아닙니다. 가입 승인 담당 계정에만 따로 보입니다.</p>
+<hr class="sep"/>
+</section>
+<section class="chapter">
+<h2 class="chapter-title">02 기본 구조</h2>
+<h3>제품 메뉴</h3>
+<p>로그인 후 위쪽 메뉴로 이동합니다. 화면이 좁으면 <strong>메뉴</strong> 버튼을 엽니다. 각 목록 화면 위에는 그 화면을 한 줄로 설명하는 안내 그림이 있습니다.</p>
+<div class="table-wrap"><table>
+<tr><th>메뉴</th><th>하는 일</th></tr>
+<tr><td><strong>홈</strong></td><td>지금 할 일, 요약 숫자, 최근 활동</td></tr>
+<tr><td><strong>심사 요청</strong></td><td>심사 근거를 입력하고 심사를 요청</td></tr>
+<tr><td><strong>결과</strong></td><td>끝난 심사와 진행 중 심사의 목록</td></tr>
+<tr><td><strong>서비스</strong></td><td>연결 목록, 서비스 추가, GitHub, 서비스별 상세</td></tr>
+<tr><td><strong>개선</strong></td><td>심사에서 나온 개선 작업과 담당자 기록</td></tr>
+<tr><td><strong>감사 이력</strong></td><td>누가 언제 무엇을 했는지</td></tr>
+<tr><td><strong>관리</strong></td><td>멤버, 권한, 보안, 매뉴얼, 이용 흐름</td></tr>
+</table></div>
+<blockquote class="callout"><strong>서비스</strong> 메뉴는 연결하고 심사하는 작업 화면입니다. <strong>서비스 접근 권한</strong>은 누가 그 서비스에 들어갈 수 있는지를 정하는 화면입니다.</blockquote>
+<h3>위쪽 조직 메뉴</h3>
+<p>넓은 화면 오른쪽에는 <strong>조직 관리</strong>가 있고, 관리 화면으로 갑니다. 그 옆에 현재 사용자, 역할, 로그아웃이 있습니다. 좁은 화면의 메뉴에는 <strong>조직 관리</strong> 항목이 없고, <strong>관리</strong> 메뉴로 같은 화면에 갑니다.</p>
+<h3>이용 흐름</h3>
+<p>이 브라우저에서 처음 로그인하면 <strong>이용 흐름</strong>이 열립니다.</p>
+<ol>
+<li>검증할 서비스 연결</li>
+<li>AI 심사 요청</li>
+<li>심사 결과 확인</li>
+<li>개선안 실행</li>
+<li>재검증</li>
+</ol>
+<p><strong>건너뛰기</strong>를 누르면 이 브라우저에만 기억합니다. 다른 기기에는 다시 나옵니다. <strong>관리 → 이용 흐름</strong>에서 다시 열 수 있습니다.</p>
+<h3>서비스 상세 탭</h3>
+<p><strong>서비스</strong>에서 서비스 이름을 누르면 그 연결 안의 탭을 씁니다.</p>
+<div class="table-wrap"><table>
+<tr><th>탭</th><th>내용</th></tr>
+<tr><td><strong>개요</strong></td><td>연결 상태, 운영 상태, 다음 할 일</td></tr>
+<tr><td><strong>연결 설정</strong></td><td>주소, 읽기 전용 계정, 관찰 실행</td></tr>
+<tr><td><strong>관찰 결과</strong></td><td>수집된 페이지와 발견 사항</td></tr>
+<tr><td><strong>화면 심사</strong></td><td>명암비, 터치 영역, 겹침</td></tr>
+<tr><td><strong>심사·개선</strong></td><td>위원 결론과 개선 제안</td></tr>
+<tr><td><strong>기록</strong></td><td>이 서비스의 실행 이력</td></tr>
+</table></div>
+<hr class="sep"/>
+</section>
+<section class="chapter">
+<h2 class="chapter-title">03 홈</h2>
+<p><strong>홈</strong>은 로그인 후 시작 화면입니다. 오른쪽 위 버튼은 아래 <strong>지금 할 일</strong>과 같은 이름입니다. 그 옆에 사용자 매뉴얼 링크가 있습니다. <strong>관리</strong>의 <strong>사용자 매뉴얼</strong> 카드도 같은 PDF를 엽니다.</p>
+<h3>지금 할 일</h3>
+<p>조직 상태에 맞춰 한 가지 행동만 나옵니다.</p>
+<div class="table-wrap"><table>
+<tr><th>상태</th><th>버튼</th></tr>
+<tr><td>서비스가 없음</td><td><strong>서비스 추가</strong></td></tr>
+<tr><td>정상 연결이 없음</td><td><strong>서비스 확인하기</strong></td></tr>
+<tr><td>실행 중인 심사가 있음</td><td><strong>진행 상황 보기</strong></td></tr>
+<tr><td>저장된 결과가 아직 없음</td><td><strong>새로 심사하기</strong></td></tr>
+<tr><td>남은 개선 작업이 있음</td><td><strong>개선 작업 보기</strong></td></tr>
+<tr><td>그 외</td><td><strong>결과 보기</strong></td></tr>
+</table></div>
+<h3>요약 카드</h3>
+<p>카드를 누르면 해당 목록으로 이동합니다. 카드 안의 <strong>자세히 보기</strong>는 다른 메뉴로 가지 않고, 출처 같은 기술 정보만 펼칩니다.</p>
+<div class="table-wrap"><table>
+<tr><th>카드</th><th>숫자</th><th>이동</th></tr>
+<tr><td><strong>전체 심사</strong></td><td>요청한 심사 전체</td><td>결과</td></tr>
+<tr><td><strong>심사 완료</strong></td><td>완료된 심사 요청</td><td>결과</td></tr>
+<tr><td><strong>심사 진행 중</strong></td><td>실행 중인 심사만. 대기, 완료, 실패는 빠집니다.</td><td>결과</td></tr>
+<tr><td><strong>서비스</strong></td><td>연결 수와 상태</td><td>서비스</td></tr>
+<tr><td><strong>심사 근거</strong></td><td>저장된 근거 전체</td><td>심사 요청</td></tr>
+<tr><td><strong>개선 작업</strong></td><td>남은 작업. 아래에는 열림, 전달됨, 보류됨, 승인 필요가 함께 보입니다.</td><td>개선</td></tr>
+</table></div>
+<p>최근 활동은 시간, 사용자, 활동, 대상, 상태로 보입니다. 더 긴 기록은 <strong>감사 이력</strong>에 있습니다.</p>
+<p><strong>최근 심사 결과</strong>에는 결과로 가는 제목과 <strong>리포트</strong>가 나란히 있습니다. 리포트는 왼쪽 메뉴가 아닙니다.</p>
+<hr class="sep"/>
+</section>
+<section class="chapter">
+<h2 class="chapter-title">04 서비스 준비</h2>
+<h3>경로 A. 웹 주소와 읽기 전용 관찰</h3>
+<p><strong>서비스 → 서비스 추가</strong>, 또는 기존 서비스의 <strong>연결 설정</strong></p>
+<p>서비스 상세의 <strong>심사 접근 정보</strong>에서 두 주소를 구분합니다.</p>
+<div class="table-wrap"><table>
+<tr><th>이름</th><th>쓰는 곳</th></tr>
+<tr><td><strong>서비스 대표 URL</strong></td><td>서비스 설명용입니다.</td></tr>
+<tr><td><strong>화면 접속 URL</strong></td><td>화면 심사가 실제로 여는 주소입니다. 화면 접근 연결이 없으면 <strong>화면 접근 연결이 없어요</strong>라고 보입니다.</td></tr>
+</table></div>
+<p><strong>GitHub 저장소 연결</strong>과 <strong>화면 접근 연결</strong>은 따로 관리합니다. 화면 접근 연결을 추가해도 GitHub 연결은 바뀌지 않습니다. 화면 심사는 화면 접근 연결이 있어야 합니다. 없으면 화면 심사 탭에 화면 접근 연결을 추가하라는 안내가 나옵니다. 계정은 <strong>계정 등록됨</strong> 또는 <strong>계정 미등록</strong>으로 보입니다.</p>
+<ol>
+<li>심사할 사이트 주소를 저장합니다.</li>
+<li>계정은 <strong>읽기 전용</strong>만 사용합니다. 비밀번호와 토큰은 매뉴얼이나 메모에 적지 않습니다.</li>
+<li><strong>관찰 실행</strong> 후 대기 → 실행 중 → 완료를 확인합니다.</li>
+<li><strong>관찰 결과</strong>에서 페이지와 오류를 봅니다.</li>
+<li>문제 없으면 <strong>화면 심사</strong>로 이동합니다.</li>
+</ol>
+<h3>경로 B. GitHub 읽기 전용</h3>
+<p><strong>서비스</strong> 목록의 <strong>GitHub 연결</strong>에서 GitHub App을 연결하고, 저장소를 읽기 전용 범위로 고릅니다. Jury에서 연결을 해제해도 GitHub App 자체는 바로 지워지지 않을 수 있습니다. 화면 안내를 확인하세요.</p>
+<p>서비스 목록은 <strong>연결 중</strong>과 <strong>삭제된 연결</strong>로 나뉩니다. 누가 들어갈 수 있는지는 <strong>관리 → 서비스 접근 권한</strong>에서 바꿉니다.</p>
+<hr class="sep"/>
+</section>
+<section class="chapter">
+<h2 class="chapter-title">05 화면 심사와 위원 심사</h2>
+<h3>화면 심사</h3>
+<p>읽기 전용으로 연결된 서비스의 <strong>화면 심사</strong> 탭에서 합니다.</p>
+<ol>
+<li>처음이면 <strong>화면 심사 시작</strong>, 이후에는 <strong>새로 심사</strong></li>
+<li>끝날 때까지 기다립니다.</li>
+<li>페이지와 영역별로 문제 있음, 문제 없음을 확인합니다. 대표 항목은 명암비, 터치 영역, 겹침입니다.</li>
+</ol>
+<h3>위원 심사</h3>
+<p>화면 심사가 끝나면 같은 탭의 <strong>이 결과로 위원 심사하기</strong>를 누릅니다. 한 번 누르면 최근 기간의 근거를 모으고 다섯 위원의 심사가 시작됩니다. 버튼을 누르는 동안에는 <strong>근거 수집 중</strong>, <strong>위원 심사 중</strong>, <strong>결과 여는 중</strong>으로 바뀝니다.</p>
+<p><strong>심사 요청</strong> 메뉴는 조직 단위로 근거를 직접 입력하는 다른 경로입니다. 페이지 위쪽 버튼은 <strong>서비스에서 화면 심사하기</strong>이고 서비스 목록으로 갑니다. <strong>지표로 심사 근거 입력</strong>은 접혀 있습니다. 기간 안내는 한국 시간 기준, 최대 92일, 기본값은 어제까지 7일입니다. 보통은 서비스의 화면 심사에서 위원 심사로 이어지는 경로를 씁니다.</p>
+<p>다섯 위원의 역할은 다음입니다. 화면에 사람 이름은 나오지 않습니다.</p>
+<div class="table-wrap"><table>
+<tr><th>위원</th><th>보는 것</th></tr>
+<tr><td>A UX/UI</td><td>화면 구조, 정보 위계, 입력과 버튼, 모바일 배치</td></tr>
+<tr><td>B 트렌드·유입</td><td>검색 노출, 첫 화면 메시지, 들어올 때의 동선</td></tr>
+<tr><td>C 경쟁 서비스</td><td>핵심 가치 전달, 기능 흐름의 막힘</td></tr>
+<tr><td>D 기술·성능</td><td>접근성, 반응형, 성능, 오류, 보안 노출</td></tr>
+<tr><td>E 커뮤니티·성장</td><td>다시 찾아오게 하는 흐름, 빈 화면의 다음 행동</td></tr>
+</table></div>
+<h3>심사 전 확인</h3>
+<ul>
+<li>[ ] 화면 심사가 먼저 끝났는가</li>
+<li>[ ] 대상 주소와 서비스가 맞는가</li>
+<li>[ ] 최신 화면 심사 결과가 근거로 보이는가</li>
+<li>[ ] 이전 결과를 다시 쓰는 안내가 있으면, 새 심사인지 확인했는가</li>
+</ul>
+<hr class="sep"/>
+</section>
+<section class="chapter">
+<h2 class="chapter-title">06 결과 확인</h2>
+<p><strong>결과</strong> 목록에서 한 건을 열면 위에 결론이 고정되고, 아래 탭으로 나뉩니다. 목록 필터는 <strong>전체 서비스</strong>와 <strong>전체 기간</strong>으로 나뉘고, <strong>확인 필요</strong> 탭은 그대로입니다.</p>
+<div class="table-wrap"><table>
+<tr><th>탭</th><th>내용</th></tr>
+<tr><td><strong>요약</strong></td><td>주장, 근거, 결론, 기대. 수정이 필요한 문제와 원인</td></tr>
+<tr><td><strong>위원 의견</strong></td><td>위원별 원문, 판단 근거, 문제</td></tr>
+<tr><td><strong>심사 근거</strong></td><td>측정값과 미검사 목록</td></tr>
+<tr><td><strong>이력</strong></td><td>이전 결과와 비교</td></tr>
+</table></div>
+<h3>결론</h3>
+<p>결론은 세 가지입니다. 점수는 만들지 않습니다.</p>
+<div class="table-wrap"><table>
+<tr><th>결론</th><th>다음에 할 일</th></tr>
+<tr><td><strong>확인 완료</strong></td><td>추가 조치 없이 결과를 확인하면 됩니다.</td></tr>
+<tr><td><strong>검증 필요</strong></td><td>근거가 부족한 주장이 있습니다. 심사 근거에서 부족한 항목을 보고 자료를 보완한 뒤 다시 요청합니다.</td></tr>
+<tr><td><strong>수정 필요</strong></td><td>표현이 근거보다 강합니다. 근거를 보고 표현을 고친 뒤 다시 요청합니다.</td></tr>
+</table></div>
+<p><strong>진행 중</strong>은 심사가 실행 중일 때만 씁니다. 개선 작업의 열림이나 보류를 진행 중이라고 부르지 않습니다.</p>
+<h3>위원 의견</h3>
+<p>앞으로 끝나는 심사의 문장은 처음부터 한글로 저장됩니다. 이미 저장된 결과는 바꾸지 않습니다. 결과 상세의 <strong>원문 보기</strong>는 그대로 있습니다. 한글로 번역해 보여주는 버튼은 없습니다.</p>
+<p>위원 한 명을 누르면 의견 원문이 바로 펼쳐집니다. <strong>다른 의견</strong>과 <strong>쟁점</strong>은 <strong>원문 보기</strong>를 한 번 더 눌러야 내용이 나옵니다.</p>
+<p>그 심사에 데이터베이스 집계나 GA4 측정값이 없으면, 위원 의견 아래에 한 줄이 추가됩니다. 예: <strong>데이터베이스와 GA4가 연결되지 않아 이용 수치 분석은 포함되지 않았어요. 연결하면 그 자료로 더 자세히 볼 수 있어요.</strong> 한쪽만 없으면 그 출처만 안내합니다. 둘 다 값이 있으면 안내가 없습니다. 측정값 0은 있는 것으로 봅니다. 이미 저장된 위원 문장은 지우지 않으므로, 예전 결과에는 없는 연결을 언급하는 문장이 남아 있을 수 있습니다.</p>
+<h3>개선 제안</h3>
+<p>결과 요약 다음은 <strong>토론 핵심</strong>, 짧은 <strong>발견된 문제</strong>, <strong>개선 제안</strong> 순서입니다. 발견된 문제는 문제, 근거, 관찰됨 또는 미검증만 보여 줍니다. 절차는 제안 카드에만 있습니다.</p>
+<p>제안 카드의 제목은 저장된 목표나 첫 절차입니다. 카드에는 절차 전체, 근거와 상태, 저장된 이견이 있을 때만 <strong>토론에서 남은 이견</strong>, 확인 항목이 있을 때만 <strong>확인</strong>이 있습니다. 이견이 없다고 합의라고 쓰지 않습니다. 같은 확인 항목을 따로 펼치는 체크리스트는 없습니다.</p>
+<h3>다시 확인</h3>
+<p>같은 심사 요청의 <strong>이력</strong> 탭에서 이전 결과와 결론, 수정 필요 항목 수를 비교합니다. 비교할 이전 결과가 없으면 <strong>비교 불가</strong>로 표시됩니다.</p>
+<h3>검증 리포트</h3>
+<p>저장된 심사 한 건을 읽기 전용으로 모은 화면입니다. 점수를 만들지 않습니다. 이 화면에서 새로 심사하거나 개선 작업을 만들지 않습니다.</p>
+<p>들어가는 곳은 세 곳입니다.</p>
+<ul>
+<li>홈의 <strong>최근 심사 결과</strong>에서 제목 옆 <strong>리포트</strong></li>
+<li>결과 목록의 <strong>상세보기</strong> 칸 안 <strong>리포트</strong></li>
+<li>결과 상세 위쪽 <strong>리포트 보기</strong></li>
+</ul>
+<p>위쪽 전환은 <strong>심사 결과</strong>, <strong>검증 리포트</strong>, <strong>상세 데이터</strong>입니다. <strong>공유</strong>는 지금 보고 있는 주소만 복사합니다. <strong>인쇄</strong>와 <strong>PDF 다운로드</strong>는 브라우저 인쇄입니다. 저장되는 파일 이름은 AIsles-Jury-와 짧은 심사 ID입니다. 인쇄할 때 메뉴와 버튼은 빠집니다.</p>
+<div class="table-wrap"><table>
+<tr><th>구역</th><th>내용</th></tr>
+<tr><td><strong>심사 보고서</strong></td><td>서비스 이름, 심사 유형, 출처, 제목, 완료 시각, 심사 ID</td></tr>
+<tr><td><strong>최종 판정</strong></td><td>확인 완료, 검증 필요, 수정 필요. 진행 중은 심사가 실행 중일 때만</td></tr>
+<tr><td><strong>근거 강도</strong></td><td>저장된 말을 막대로 표시합니다. 높음·충분은 네 칸, 보통은 세 칸, 그 외는 빈 칸입니다. 저장된 말은 그대로 보입니다.</td></tr>
+<tr><td><strong>참여 위원</strong>, <strong>발견된 문제</strong>, <strong>개선 제안</strong>, <strong>주요 쟁점</strong></td><td>저장된 수만 보입니다. 개선 제안이 숨겨지면 <strong>표시 안 함</strong>입니다. 쟁점이 없으면 <strong>없음</strong>입니다.</td></tr>
+<tr><td><strong>I 위원별 심사 의견</strong></td><td>펼치면 판단 근거와 발견된 문제입니다. 문제가 있으면 <strong>개선 필요</strong>입니다. 문제는 없고 토론 후 고친 기록이면 <strong>토론 후 수정</strong>입니다.</td></tr>
+<tr><td><strong>II 주요 쟁점 및 의견 차이</strong></td><td>저장된 내용이 없으면 <strong>저장된 토론 요약이 없습니다</strong></td></tr>
+<tr><td><strong>III 주요 발견 문제</strong></td><td>문제와 심사 근거</td></tr>
+<tr><td><strong>개선 권고</strong></td><td>높음은 <strong>A 필수 개선</strong>, 중간은 <strong>B 권장 개선</strong>, 낮음은 <strong>C 추가 검토</strong>입니다. 카드 제목은 제안이고, 절차·근거·<strong>토론에서 남은 이견</strong>·<strong>확인</strong>은 저장된 것만 보입니다. 그 외 우선순위 말은 묶지 않고 그대로 둡니다.</td></tr>
+<tr><td><strong>종합 의견</strong></td><td>저장된 요약과 결론 안내</td></tr>
+<tr><td><strong>개선 요약</strong>, <strong>최종 권장 조치</strong></td><td>오른쪽입니다. 저장된 개선 항목과, 결론과 같은 안내 문장입니다.</td></tr>
+</table></div>
+<hr class="sep"/>
+</section>
+<section class="chapter">
+<h2 class="chapter-title">07 개선과 관리</h2>
+<h3>개선 목록</h3>
+<p>개선 목록에서 보이는 상태 이름은 다음입니다.</p>
+<div class="table-wrap"><table>
+<tr><th>화면 이름</th><th>뜻</th></tr>
+<tr><td><strong>개선 예정</strong></td><td>아직 끝나지 않은 작업</td></tr>
+<tr><td><strong>개선 완료</strong></td><td>끝난 작업</td></tr>
+<tr><td><strong>보류</strong></td><td>막혀 보류된 작업</td></tr>
+<tr><td><strong>전달됨</strong>, <strong>승인 필요</strong></td><td>다른 단계로 넘어가거나 사람 확인이 필요한 작업</td></tr>
+</table></div>
+<p>작업을 열면 <strong>작업 기록</strong>에서 담당자가 직접 적습니다. AI가 제안한 우선순위와는 따로 저장됩니다.</p>
+<ul>
+<li>내가 정한 우선순위: 긴급, 높음, 보통, 낮음. 비우면 기록 없음</li>
+<li>실제 변경한 내용, 완료일, 참고 주소, 메모</li>
+<li><strong>작업 기록 저장</strong></li>
+</ul>
+<p>참고 주소는 링크로 열리지 않고 글로 남습니다. 권한이 없으면 저장 버튼 대신 권한 안내가 나옵니다.</p>
+<h3>관리</h3>
+<p><strong>관리</strong>에서 다음 카드로 이동합니다.</p>
+<div class="table-wrap"><table>
+<tr><th>카드</th><th>내용</th></tr>
+<tr><td><strong>사용자 매뉴얼</strong></td><td>이 PDF</td></tr>
+<tr><td><strong>이용 흐름</strong></td><td>다섯 단계 안내를 다시 염</td></tr>
+<tr><td><strong>멤버</strong></td><td>조직 역할과 상태. 소유자와 관리자만 변경. 마지막 소유자는 보호</td></tr>
+<tr><td><strong>초대</strong></td><td>이메일 초대</td></tr>
+<tr><td><strong>서비스 접근 권한</strong></td><td>서비스별 접근</td></tr>
+<tr><td><strong>보안</strong></td><td>인증과 조직 보호를 읽는 화면</td></tr>
+<tr><td><strong>운영 지표</strong></td><td>소유자·관리자만. 요청과 완료</td></tr>
+<tr><td><strong>감사 기록</strong></td><td>감사 이력과 같은 기록</td></tr>
+<tr><td><strong>자동화</strong></td><td>자동 반복의 상태와 다음 조치</td></tr>
+<tr><td><strong>이용권</strong></td><td>잔여 심사와 입금. 남은 횟수는 날짜로 사라지지 않습니다. 결제 수단은 계좌이체만입니다. 가입 후 무료 위원 심사 3회는 판매 상품이 아닙니다. 상품 이름과 금액은 이 화면에 표시된 그대로입니다.</td></tr>
+</table></div>
+<p>같은 화면 아래에 조직 이름, 멤버와 역할, 이 계정의 권한 요약이 있습니다. 허용은 그 작업을 할 수 있다는 뜻이고, 권한 없음은 이 화면에서 실행할 수 없다는 뜻입니다.</p>
+<div class="table-wrap"><table>
+<tr><th>이름</th><th>위치</th><th>용도</th></tr>
+<tr><td><strong>결과</strong></td><td>제품 메뉴</td><td>심사 결론 목록</td></tr>
+<tr><td><strong>기록</strong></td><td>서비스 상세</td><td>그 서비스의 실행 이력</td></tr>
+<tr><td><strong>감사 이력</strong></td><td>제품 메뉴 또는 관리의 감사 기록</td><td>조직 전체 활동</td></tr>
+</table></div>
+<hr class="sep"/>
+</section>
+<section class="chapter">
+<h2 class="chapter-title">08 문제 해결</h2>
+<div class="table-wrap"><table>
+<tr><th>상황</th><th>먼저 확인</th><th>다음 조치</th></tr>
+<tr><td>가입 승인을 기다리고 있어요</td><td>관리자 승인 여부</td><td>승인 후 <strong>다시 확인</strong></td></tr>
+<tr><td>관찰 결과가 없음</td><td>주소와 읽기 전용 계정</td><td>연결 설정 저장 후 관찰 다시 실행</td></tr>
+<tr><td>화면 심사 탭이 없거나 비어 있음</td><td>화면 접근 연결이 있는지, 진행 중인지</td><td>없으면 화면 접근 연결을 추가. 있으면 잠시 후 새로고침</td></tr>
+<tr><td>위원 심사가 실패함</td><td>화면 심사 완료와 근거</td><td><strong>기록</strong>과 <strong>감사 이력</strong>의 실패 시각 확인 후 다시 시도</td></tr>
+<tr><td>예전 문장이 결과에 남음</td><td>저장된 위원 의견</td><td>문장은 그대로 두고, 아래 안내로 빠진 수치를 구분</td></tr>
+<tr><td>홈의 심사 진행 중이 0</td><td>실행 중인 요청만 세는지</td><td>대기나 완료는 이 숫자에 들어가지 않음</td></tr>
+<tr><td>GitHub 연결 실패</td><td>권한, 한도, 오류 문구</td><td><strong>GitHub 연결</strong>에서 다시 연결</td></tr>
+<tr><td>관리나 저장이 안 됨</td><td>조직 역할</td><td>소유자에게 권한 요청</td></tr>
+</table></div>
+<p>오류가 반복되면 <strong>시각, 서비스 이름, 누른 메뉴, 화면에 나온 문구</strong>를 관리자에게 전달합니다. 비밀번호와 인증 토큰은 적거나 공유하지 않습니다.</p>
+<hr class="sep"/>
+</section>
+<section class="chapter">
+<h2 class="chapter-title">부록: v1.1 → v1.2 변경 요약</h2>
+<div class="table-wrap"><table>
+<tr><th>구분</th><th>v1.1</th><th>v1.2</th></tr>
+<tr><td>기준 화면</td><td>2026.10</td><td>2026.11</td></tr>
+<tr><td>가입</td><td>계정 만들기 후 로그인</td><td>관리자 승인 후 사용</td></tr>
+<tr><td>홈 카드</td><td>네 칸</td><td>여섯 칸. 진행 중은 실행 중만</td></tr>
+<tr><td>결론</td><td>화면 이름과 다른 옛 표기</td><td>확인 완료, 검증 필요, 수정 필요</td></tr>
+<tr><td>결과</td><td>판정과 개선 제안 위주</td><td>요약, 위원 의견, 심사 근거, 이력</td></tr>
+<tr><td>없는 수치</td><td>설명 없음</td><td>위원 의견 아래 한 줄 안내</td></tr>
+<tr><td>개선</td><td>열린 작업 위주</td><td>개선 예정, 개선 완료, 보류와 작업 기록</td></tr>
+<tr><td>첫 안내</td><td>없음</td><td>이용 흐름 다섯 단계</td></tr>
+</table></div>
+</section>
+<section class="chapter">
+<h2 class="chapter-title">부록: v1.2 → v1.3 변경 요약</h2>
+<div class="table-wrap"><table>
+<tr><th>구분</th><th>v1.2</th><th>v1.3</th></tr>
+<tr><td>리포트</td><td>설명 없음</td><td>검증 리포트. 메뉴가 아니라 결과에서 염</td></tr>
+<tr><td>심사 문장</td><td>결과 화면 위주</td><td>앞으로의 심사는 처음부터 한글. 이전 결과는 유지</td></tr>
+<tr><td>원문</td><td>원문 보기</td><td>원문 보기 유지. 번역해서 보여주는 버튼은 없음</td></tr>
+<tr><td>서비스 주소</td><td>주소 하나를 저장</td><td>서비스 대표 URL과 화면 접속 URL을 구분</td></tr>
+<tr><td>연결</td><td>GitHub와 관찰을 한 흐름으로 설명</td><td>GitHub 저장소 연결과 화면 접근 연결을 따로 설명</td></tr>
+<tr><td>가입 관리</td><td>소유자·관리자 일반 업무로 적음</td><td>가입 승인 담당 계정에만 보이는 메뉴</td></tr>
+</table></div>
+</section>
+<section class="chapter">
+<h2 class="chapter-title">부록: v1.3 → v1.4 변경 요약</h2>
+<div class="table-wrap"><table>
+<tr><th>구분</th><th>v1.3</th><th>v1.4</th></tr>
+<tr><td>기준 화면</td><td>2026.11</td><td>2026.12</td></tr>
+<tr><td>매뉴얼 위치</td><td>로그인 후 위주</td><td>로그인 전은 랜딩 바닥·로그인·가입. 로그인 후는 헤더와 관리</td></tr>
+<tr><td>홈 버튼</td><td>상태와 무관한 고정 문구</td><td>지금 할 일과 같은 이름. 서비스가 없으면 서비스 추가</td></tr>
+<tr><td>심사 요청</td><td>근거 입력 위주</td><td>서비스에서 화면 심사하기가 먼저. 지표 입력은 접힘</td></tr>
+<tr><td>개선 제안</td><td>문제와 절차를 함께 설명</td><td>토론 다음. 제목은 제안. 이견은 토론에서 남은 이견</td></tr>
+<tr><td>이용권</td><td>설명 없음</td><td>남은 횟수는 날짜로 사라지지 않음. 계좌이체만</td></tr>
+</table></div>
+<hr class="sep"/>
+<p class="footer-note">AIsles Jury 사용자 매뉴얼 v1.4 · AISLES STUDIO · 문의는 조직 관리자 또는 AIsles 지원 채널을 이용하세요.</p>
+</section>
+  </main>
+</body>
+</html>

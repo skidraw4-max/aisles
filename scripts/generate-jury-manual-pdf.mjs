@@ -5,7 +5,6 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-const PUBLIC_MANUAL = 'aisles-jury-user-manual-v1.1.pdf';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const mdPath = join(root, 'docs', 'aisles-jury-user-manual.md');
@@ -353,12 +352,18 @@ strong { color: #0f172a; font-weight: 700; }
 }
 `;
 
-function buildHtml(bodyHtml) {
+function manualVersion(md) {
+  const match = md.match(/\|\s*\*\*버전\*\*\s*\|\s*(\d+\.\d+)\s*\|/);
+  if (!match) throw new Error('manual version row missing');
+  return match[1];
+}
+
+function buildHtml(bodyHtml, version) {
   return `<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8"/>
-  <title>AIsles Jury 사용자 매뉴얼 v1.1</title>
+  <title>AIsles Jury 사용자 매뉴얼 v${version}</title>
   <style>${PRINT_CSS}</style>
 </head>
 <body>
@@ -366,14 +371,14 @@ function buildHtml(bodyHtml) {
     <div>
       <p class="cover-eyebrow">AISLES STUDIO</p>
       <h1 class="cover-title">AIsles Jury</h1>
-      <p class="cover-sub">가입부터 서비스 연결, 관찰, 화면 심사, 위원 심사, 결과·개선 관리까지 한 번에 따라 하는 실무 안내서</p>
+      <p class="cover-sub">가입 승인부터 서비스 연결, 심사 요청, 결과 확인, 개선 기록까지 지금 화면 기준으로 따라 하는 안내서</p>
       <dl class="cover-meta">
-        <dt>버전</dt><dd>1.1</dd>
-        <dt>기준</dt><dd>화면 기준 2026.10</dd>
+        <dt>버전</dt><dd>${version}</dd>
+        <dt>기준</dt><dd>화면 기준 2026.12</dd>
         <dt>대상</dt><dd>Jury 작업 공간 이용자</dd>
       </dl>
     </div>
-    <p class="cover-foot">홈 KPI · 제품 메뉴 · GitHub 연결 반영</p>
+    <p class="cover-foot">개선 제안 · 서비스 추가 · 계좌이체</p>
   </section>
   <main class="doc-body">
     ${bodyHtml}
@@ -384,8 +389,9 @@ function buildHtml(bodyHtml) {
 
 async function main() {
   const md = await readFile(mdPath, 'utf8');
+  const version = manualVersion(md);
   const bodyHtml = mdToBodyHtml(md);
-  const html = buildHtml(bodyHtml);
+  const html = buildHtml(bodyHtml, version);
   await writeFile(htmlPath, html, 'utf8');
 
   const playwrightRoots = [
@@ -418,7 +424,7 @@ async function main() {
   await copyFile(pdfDocs, pdfDownloads);
   const publicDir = join(root, 'public', 'jury', 'manual');
   await mkdir(publicDir, { recursive: true });
-  const publicPdf = join(publicDir, PUBLIC_MANUAL);
+  const publicPdf = join(publicDir, `aisles-jury-user-manual-v${version}.pdf`);
   await copyFile(pdfDocs, publicPdf);
   await browser.close();
 
