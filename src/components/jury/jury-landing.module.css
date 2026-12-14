@@ -171,39 +171,6 @@
   border-radius: 16px;
 }
 
-.callouts { margin: 0; padding: 0; list-style: none; }
-.callouts li { position: absolute; z-index: 1; width: 12px; height: 12px; }
-.pin {
-  position: absolute;
-  inset: 0;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: var(--brass);
-  box-shadow: 0 0 0 4px rgba(140, 106, 62, 0.28);
-}
-.tag {
-  position: absolute;
-  padding: 0.28rem 0.55rem;
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--ink);
-  font-size: 0.75rem;
-  font-weight: 800;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-.seatPlan { top: 34%; left: 49%; }
-.seatPlan .tag { bottom: calc(100% + 36px); left: 50%; transform: translateX(-50%); }
-.seatUx { top: 42%; left: 24%; }
-.seatUx .tag { right: calc(100% + 8px); top: -18px; }
-.seatTech { top: 42%; left: 74%; }
-.seatTech .tag { left: calc(100% + 8px); top: -18px; }
-.seatMarket { top: 70%; left: 32%; }
-.seatMarket .tag { right: calc(100% + 10px); top: 8px; }
-.seatRisk { top: 68%; left: 66%; }
-.seatRisk .tag { left: calc(100% + 10px); top: 8px; }
-
 .section { padding: 2rem 0; }
 
 .topics,
@@ -370,5 +337,4 @@
   .primary,
   .secondary,
   .login { white-space: normal; }
-  .tag { font-size: 0.68rem; }
 }

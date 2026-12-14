@@ -6,11 +6,11 @@ import { formatKrw, REVIEW_PLANS, TRIAL_FREE_REVIEWS } from '@/lib/jury-product/
 import styles from './jury-landing.module.css';
 
 const ROLES = [
-  { id: 'A', label: 'UX/UI 위원', focus: '화면 구조, 정보 위계, 버튼·입력·표, 모바일 레이아웃을 봐요.', place: 'seatUx' },
-  { id: 'B', label: '트렌드·유입 위원', focus: '검색 노출, 첫 화면 메시지, 유입 동선을 화면에서 확인되는 만큼 봐요.', place: 'seatPlan' },
-  { id: 'C', label: '경쟁 서비스 위원', focus: '핵심 가치가 전달되는지, 기능 흐름이 막히는지, 빠진 기능이 있는지 봐요.', place: 'seatMarket' },
-  { id: 'D', label: '기술·성능 위원', focus: '접근성, 반응형, 성능, 오류 처리, 보안 노출을 봐요.', place: 'seatTech' },
-  { id: 'E', label: '커뮤니티·성장 위원', focus: '재방문과 참여를 막는 흐름, 빈 상태, 다음 행동 안내를 봐요.', place: 'seatRisk' },
+  { id: 'A', label: 'UX/UI 위원', focus: '화면 구조, 정보 위계, 버튼·입력·표, 모바일 레이아웃을 봐요.' },
+  { id: 'B', label: '트렌드·유입 위원', focus: '검색 노출, 첫 화면 메시지, 유입 동선을 화면에서 확인되는 만큼 봐요.' },
+  { id: 'C', label: '경쟁 서비스 위원', focus: '핵심 가치가 전달되는지, 기능 흐름이 막히는지, 빠진 기능이 있는지 봐요.' },
+  { id: 'D', label: '기술·성능 위원', focus: '접근성, 반응형, 성능, 오류 처리, 보안 노출을 봐요.' },
+  { id: 'E', label: '커뮤니티·성장 위원', focus: '재방문과 참여를 막는 흐름, 빈 상태, 다음 행동 안내를 봐요.' },
 ] as const;
 
 const CHIPS = ['다각도 검증', '근거 기반 토론', '개선 제안'] as const;
@@ -29,14 +29,6 @@ const STEPS = [
 ] as const;
 
 const PLAN_FACTS = ['날짜로 만료되지 않음', '계좌이체만', '화면 심사·관찰은 횟수를 쓰지 않음'] as const;
-
-const SEATS: Record<(typeof ROLES)[number]['place'], string> = {
-  seatPlan: styles.seatPlan,
-  seatUx: styles.seatUx,
-  seatTech: styles.seatTech,
-  seatMarket: styles.seatMarket,
-  seatRisk: styles.seatRisk,
-};
 
 export function JuryLanding({ notice }: { notice?: string }) {
   const loginHref = juryHref('/login');
@@ -79,15 +71,7 @@ export function JuryLanding({ notice }: { notice?: string }) {
             </ul>
           </div>
           <figure className={styles.stage}>
-            <img src="/jury/landing/hero-robot-committee.jpg" width={1280} height={720} alt="다섯 명의 AI 위원이 저울이 놓인 원탁에서 토론하는 일러스트" />
-            <ul className={styles.callouts}>
-              {ROLES.map((role) => (
-                <li key={role.id} className={SEATS[role.place]}>
-                  <span className={styles.pin} aria-hidden="true" />
-                  <span className={styles.tag}>{role.label}</span>
-                </li>
-              ))}
-            </ul>
+            <img src="/jury/landing/hero-ai-committee.jpg" width={1024} height={576} alt="청록색 센서 빛이 은은하게 보이는 다섯 명의 AI 위원이 원탁에서 서로 의견을 나누는 모습" />
           </figure>
         </section>
 

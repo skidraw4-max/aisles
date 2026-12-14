@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import { homeNextAction } from './home-next-action';
 import { COMMITTEE_ROLE_LABELS } from './ui-labels';
@@ -43,8 +43,11 @@ test('landing follows the reference section order and keeps the five roles', () 
   assert.doesNotMatch(landing, /기획·전략/);
   assert.match(landing, /예시 · /);
   assert.doesNotMatch(landing, /보상 구조를 학습 흐름/);
-  assert.match(landing, /\/jury\/landing\/hero-robot-committee\.jpg/);
-  assert.equal(existsSync('public/jury/landing/hero-robot-committee.jpg'), true);
+  assert.match(landing, /\/jury\/landing\/hero-ai-committee\.jpg/);
+  assert.doesNotMatch(landing, /hero-robot-committee/);
+  assert.equal(existsSync('public/jury/landing/hero-ai-committee.jpg'), true);
+  assert.ok(statSync('public/jury/landing/hero-ai-committee.jpg').size <= 150 * 1024);
+  assert.doesNotMatch(landing, /styles\.(callouts|pin|tag|seat\w+)|SEATS|place:/);
   assert.doesNotMatch(landing, /hero-committee\.webp/);
   assert.doesNotMatch(landing, /06-focused-debate\.webp/);
   assert.doesNotMatch(landing, /LIVE/);
@@ -56,6 +59,8 @@ test('landing follows the reference section order and keeps the five roles', () 
   assert.match(css, /#8C6A3E/);
   assert.doesNotMatch(css, /#D5DDE6/);
   assert.doesNotMatch(css, /topicDrift/);
+  assert.doesNotMatch(css, /\.(callouts|pin|tag|seat\w+)\b/);
+  assert.match(landing, /width=\{1024\} height=\{576\}/);
   assert.doesNotMatch(css, /#6258E8/);
   assert.match(readFileSync('src/app/(jury)/jury/loading.tsx', 'utf8'), /AIsles Jury를 준비하고 있어요/);
   assert.match(css, /@media \(max-width: 720px\)[\s\S]*grid-template-columns:\s*1fr/);
