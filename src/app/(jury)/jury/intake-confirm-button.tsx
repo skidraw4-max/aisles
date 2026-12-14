@@ -15,7 +15,7 @@ export function IntakeConfirmButton() {
       const start = String(data.get('periodStart') ?? '');
       const end = String(data.get('periodEnd') ?? '');
       const included = data.getAll('metricName').map(String).filter((name) => String(data.get(`availability:${name}`) ?? '') !== '').length;
-      const accepted = window.confirm(`심사 근거를 저장합니다.\n기간: ${start} ~ ${end}\n포함 항목: ${included}개\n이 화면에서 저장 내용을 수정하는 버튼은 없어요. 저장할까요?`);
+      const accepted = window.confirm(`심사 근거를 저장해요.\n기간: ${start} ~ ${end}\n포함 항목: ${included}개\n이 화면에서 저장 내용을 수정하는 버튼은 없어요. 저장할까요?`);
       if (!accepted) {
         event.preventDefault();
         event.stopImmediatePropagation();

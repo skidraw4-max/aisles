@@ -38,7 +38,7 @@ export function JurySignupHold({
         {kind === 'pending' ? (
           <>
             <p className={styles.copy}>상태: 승인 대기</p>
-            <p className={styles.copy}>안내 메일은 {getLegalContactEmail()}에서 옵니다. 메일이 오지 않으면 다시 확인을 눌러 주세요.</p>
+            <p className={styles.copy}>안내 메일은 {getLegalContactEmail()}에서 와요. 메일이 오지 않으면 다시 확인을 눌러 주세요.</p>
             <FirstRunPath
               current="approval"
               action={<Link className={styles.primary} href={juryHref('/access')}>다시 확인</Link>}

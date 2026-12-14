@@ -93,7 +93,7 @@ export function LatestObservationResult(props: { run: LatestObservationRun | nul
       <h4>최근 관찰 결과</h4>
       {!run ? (
         props.emptyHref ? (
-          <p>화면 심사에서 이어서 확인합니다. <a href={props.emptyHref}>화면 심사</a></p>
+          <p>화면 심사에서 이어서 확인해요. <a href={props.emptyHref}>화면 심사</a></p>
         ) : (
           <p>아직 저장된 관찰 결과가 없어요.</p>
         )

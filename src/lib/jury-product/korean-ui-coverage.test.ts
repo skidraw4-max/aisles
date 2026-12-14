@@ -29,7 +29,8 @@ test('no English-only JSX text nodes on Jury screens', () => {
 test('raw status/role/date fields are not rendered directly', () => {
   const offenders: string[] = [];
   for (const f of files(ROOT)) {
-    const src = readFileSync(f, 'utf8');
+    // The collapsed `원래 값` block shows stored values on purpose; every visible cell stays labelled.
+    const src = readFileSync(f, 'utf8').replace(/<summary>원래 값<\/summary>[\s\S]*?<\/details>/g, '');
     for (const m of src.matchAll(/>\{[\w.?[\]]+\.(status|role|accessMethod|action|createdAt|updatedAt|completedAt|expiresAt)\}</g)) offenders.push(`${f}: ${m[0]}`);
   }
   assert.deepEqual(offenders, []);

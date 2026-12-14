@@ -12,7 +12,8 @@ test('console tokens use the confirmed palette and do not invent a score grade',
   assert.match(css, /--jury-surface-2:\s*#E7DCCB/i);
   assert.match(css, /--jury-text:\s*#142033/i);
   assert.match(css, /--jury-accent:\s*#0C4F56/i);
-  assert.match(css, /\.dashboardFrame \.panel,\s*\.dashboardFrame \.emptyState\s*\{[^}]*background:\s*#FFFCF8/);
+  assert.match(css, /\.dashboardFrame \.panel\s*\{[^}]*background:\s*#FFFCF8/);
+  assert.match(css, /\.dashboardFrame \.emptyState\s*\{[^}]*background:\s*#FFFCF8/);
   assert.match(css, /\.dashboardFrame \.pageTitle\s*\{[^}]*clamp\(1\.45rem, 2\.5vw, 2rem\)/);
   assert.match(css, /--jury-st-pass:\s*#168A78/i);
   assert.match(css, /--jury-st-partial:\s*#E89A35/i);

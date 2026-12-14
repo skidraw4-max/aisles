@@ -118,7 +118,7 @@ test('a missing login plan tells the user the login address is missing', () => {
 
 test('an empty screen observation points at the screen audit', () => {
   const html = renderToStaticMarkup(createElement(LatestObservationResult, { run: null, emptyHref: '/jury/services/c1?tab=screen' }));
-  assert.match(html, /화면 심사에서 이어서 확인합니다/);
+  assert.match(html, /화면 심사에서 이어서 확인해요/);
   assert.match(html, /href="\/jury\/services\/c1\?tab=screen"/);
   assert.doesNotMatch(html, /아직 저장된 관찰 결과가 없어요/);
 });

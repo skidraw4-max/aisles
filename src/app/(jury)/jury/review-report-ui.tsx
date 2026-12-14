@@ -10,6 +10,7 @@ import {
   DECISION_GUIDANCE,
   MEMBER_OPINION_NOTICE,
   userLabel,
+  displayText,
 } from '@/lib/jury-product/ui-labels';
 import { ReportPdfButton, ReportPrintButton, ReportShareButton } from './report-print-button';
 import { reviewTabHref } from './review-tabs-ui';
@@ -165,7 +166,7 @@ export function ReviewReportBody({
           <div className={styles.reportPair}>
           <section className={styles.reportSection}>
             <h2 className={styles.reportHeading}>II 주요 쟁점 및 의견 차이</h2>
-            {reportDebateEmpty(differences, disputed) ? <p className={styles.muted}>저장된 토론 요약이 없습니다</p> : (
+            {reportDebateEmpty(differences, disputed) ? <p className={styles.muted}>저장된 토론 요약이 없어요</p> : (
               <div className={styles.reportIssueList}>
                 {differences.map((item, index) => (
                   <article key={`diff-${item}`} className={styles.reportCard}>
@@ -199,7 +200,7 @@ export function ReviewReportBody({
                       <h3>{item.problem}</h3>
                       <p className={styles.proposalLabel}>심사 근거</p>
                       <p>{item.evidence || '저장된 근거가 없어요.'}</p>
-                      <StatusBadge data-proposal-status={item.status === '관찰됨' ? 'observed' : 'unverified'}>{item.status}</StatusBadge>
+                      <StatusBadge data-proposal-status={item.status === '관찰됨' ? 'observed' : 'unverified'}>{displayText(item.status)}</StatusBadge>
                     </div>
                   </article>
                 ))}

@@ -22,9 +22,9 @@ function mix(fg: string, bg: string, a: number): string {
   return '#' + [1, 3, 5].map((i) => Math.round(parseInt(fg.slice(i, i + 2), 16) * a + parseInt(bg.slice(i, i + 2), 16) * (1 - a)).toString(16).padStart(2, '0')).join('');
 }
 
-test('I-083 status colors are AA on every surface, including their own 14% tint', () => {
+test('I-083 status badge text (ink) is AA on every surface, including its own 14% tint', () => {
   for (const s of ['pass', 'fail', 'partial', 'blocked', 'error', 'running', 'neutral']) {
-    const fg = hex(`jury-st-${s}`);
+    const fg = hex(`jury-st-${s}-ink`);
     for (const surface of ['jury-bg', 'jury-surface-1', 'jury-surface-2', 'jury-surface-3']) {
       const bg = hex(surface);
       assert.ok(ratio(fg, mix(fg, bg, 0.14)) >= 4.5, `${s} on ${surface} tint`);

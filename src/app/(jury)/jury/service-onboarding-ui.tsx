@@ -78,7 +78,7 @@ export function AddServiceBody({ actor }: { actor: Extract<JuryActor, { ok: true
         {methods.map((method) => (
           <p key={method.value} className={styles.muted}>{method.label}: {method.description}</p>
         ))}
-        <p className={styles.muted}>서비스 화면에서 확인, 접근 범위, 자료 수집 순서로 이어져요. 심사는 그 다음입니다.</p>
+        <p className={styles.muted}>서비스 화면에서 확인, 접근 범위, 자료 수집 순서로 이어져요. 심사는 그 다음이에요.</p>
         <label>
           2. 서비스 이름
           <input className={styles.field} name="displayName" required autoComplete="off" placeholder="예: 우리 쇼핑몰 웹" />

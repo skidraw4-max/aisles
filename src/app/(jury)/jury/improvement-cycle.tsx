@@ -3,7 +3,7 @@ import { CircleAlert, CircleCheck, ClipboardList, LoaderCircle, Plus } from 'luc
 import { projectCommitteeHome } from '@/lib/jury-product/cycle-home';
 import { projectDashboard } from '@/lib/jury-product/product-shell';
 import { juryHref } from '@/lib/jury-product/jury-url';
-import { EVIDENCE_STRENGTH_LABELS, userLabel } from '@/lib/jury-product/ui-labels';
+import { displayText, EVIDENCE_STRENGTH_LABELS, userLabel } from '@/lib/jury-product/ui-labels';
 import type { JuryConsoleView } from '@/lib/jury-product/console-view';
 import styles from './jury.module.css';
 import { ButtonLink, StatusBadge } from './jury-controls';
@@ -44,7 +44,7 @@ export function ImprovementCycle({ view }: { view: JuryConsoleView }) {
           {committee.roles.map((role) => (
             <li key={role.id} className={styles.homeRole}>
               <span className={styles.memberMark} data-tone={role.id} aria-hidden="true">{role.id}</span>
-              <h3>{role.role}</h3>
+              <h3>{displayText(role.role)}</h3>
               <p>{role.focus}</p>
               {role.opinionStored === true && role.reviewId ? (
                 <Link href={`${juryHref(`/reviews/${role.reviewId}`)}#member-${role.id}`}>의견 확인</Link>
@@ -83,7 +83,7 @@ export function ImprovementCycle({ view }: { view: JuryConsoleView }) {
               <li key={`${item.reviewId}-${item.problem}`}>
                 <Link href={`${juryHref(`/reviews/${item.reviewId}`)}#found-problems`}>{item.problem}</Link>
                 {item.priority ? <StatusBadge>{item.priority}</StatusBadge> : null}
-                <StatusBadge data-proposal-status={item.status === '관찰됨' ? 'observed' : 'unverified'}>{item.status}</StatusBadge>
+                <StatusBadge data-proposal-status={item.status === '관찰됨' ? 'observed' : 'unverified'}>{displayText(item.status)}</StatusBadge>
               </li>
             ))}
           </ul>
@@ -92,7 +92,7 @@ export function ImprovementCycle({ view }: { view: JuryConsoleView }) {
       <section className={styles.homeCta}>
         <div>
           <h2>새로운 심사 시작</h2>
-          <p>다섯 명의 AI 전문가가 같은 자료를 각자의 관점에서 심사합니다.</p>
+          <p>다섯 명의 AI 전문가가 같은 자료를 각자의 관점에서 심사해요.</p>
         </div>
         <ButtonLink variant="primary" icon={Plus} href={juryHref(start.href)}>{start.label}</ButtonLink>
       </section>

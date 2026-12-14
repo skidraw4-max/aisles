@@ -332,14 +332,14 @@ export function ReviewMembersTab({ screen }: { screen: ReviewConsoleScreen }) {
           <p className={styles.muted}>저장된 원문</p>
           <ol className={styles.debateList} lang="en">{(screen.opinionDifferences ?? []).map((item) => <li key={item}>{item}</li>)}</ol>
         </>
-      ) : <p className={`${styles.muted} ${styles.reportEmpty}`}>저장된 의견 차이가 없습니다. 토론을 하지 않았다는 뜻은 아니에요.</p>}
+      ) : <p className={`${styles.muted} ${styles.reportEmpty}`}>저장된 의견 차이가 없어요. 토론을 하지 않았다는 뜻은 아니에요.</p>}
       {(screen.disputedPoints ?? []).length > 0 ? (
         <>
           <h3>주요 쟁점</h3>
           <p className={styles.muted}>저장된 원문</p>
           <ol className={styles.debateList} lang="en">{(screen.disputedPoints ?? []).map((item) => <li key={item}>{item}</li>)}</ol>
         </>
-      ) : <p className={`${styles.muted} ${styles.reportEmpty}`}>저장된 주요 쟁점이 없습니다. 토론을 하지 않았다는 뜻은 아니에요.</p>}
+      ) : <p className={`${styles.muted} ${styles.reportEmpty}`}>저장된 주요 쟁점이 없어요. 토론을 하지 않았다는 뜻은 아니에요.</p>}
       {revised.length > 0 ? (
         <>
           <h3>토론 후 의견을 고친 위원</h3>

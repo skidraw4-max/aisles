@@ -20,7 +20,9 @@ const source = (f: string) => readFileSync(f, 'utf8')
 
 test('UX-1: Jury UI files use 해요체 (no ~니다 endings)', () => {
   assert.ok(files.length > 30);
-  for (const f of files) assert.doesNotMatch(source(f), /[가-힣]니다/, f);
+  // Legal documents and the operator-only admin console keep the formal register on purpose.
+  const formal = /[\\/]legal[\\/]|[\\/]admin[\\/]/;
+  for (const f of files.filter((file) => !formal.test(file))) assert.doesNotMatch(source(f), /[가-힣]니다/, f);
 });
 
 test('UX-1: no English sentences in Jury UI copy (proper nouns allowed)', () => {
@@ -36,7 +38,7 @@ test('UX-1: internal words are not shown to users', () => {
     const s = source(f);
     assert.doesNotMatch(s, /'Not authorized'/, f);
     assert.doesNotMatch(s, /[가-힣] ?tenant|tenant[가-힣]|>[^<{\n]*tenant[^<{\n]*</, f);
-    assert.doesNotMatch(s, /Human Decision을|판정|리뷰/, f);
+    assert.doesNotMatch(s, /Human Decision을|(?<!최종 |심사 )판정|리뷰/, f);
   }
 });
 

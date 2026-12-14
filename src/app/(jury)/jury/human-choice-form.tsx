@@ -4,9 +4,9 @@ import { acknowledgeHumanReview } from './actions';
 import { Button } from './jury-controls';
 
 const CONFIRM: Record<string, string> = {
-  ACCEPT: '확인 완료로 저장합니다. 이 선택은 후속 판단으로 남고, 이 화면에서 되돌리는 버튼은 없어요. 저장할까요?',
-  VERIFY: '검증 필요로 저장합니다. 근거를 보완하는 개선 작업으로 이어질 수 있고, 이 화면에서 되돌리는 버튼은 없어요. 저장할까요?',
-  REWORD: '수정 필요로 저장합니다. 표현을 고치는 개선 작업으로 이어질 수 있고, 이 화면에서 되돌리는 버튼은 없어요. 저장할까요?',
+  ACCEPT: '확인 완료로 저장해요. 이 선택은 후속 판단으로 남고, 이 화면에서 되돌리는 버튼은 없어요. 저장할까요?',
+  VERIFY: '검증 필요로 저장해요. 근거를 보완하는 개선 작업으로 이어질 수 있고, 이 화면에서 되돌리는 버튼은 없어요. 저장할까요?',
+  REWORD: '수정 필요로 저장해요. 표현을 고치는 개선 작업으로 이어질 수 있고, 이 화면에서 되돌리는 버튼은 없어요. 저장할까요?',
 };
 
 export function HumanChoiceForm({

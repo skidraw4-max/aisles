@@ -167,7 +167,7 @@ export default async function ServiceDetailPage({
       {ready && tab === 'connect' ? <SiteContextSection tenantId={actor.tenantId} connectionId={connectionId} canWrite={canShowWrite(actor, 'connection.write')} deleted={connections.find((row) => row.id === connectionId && row.tenantId === actor.tenantId)?.status === 'DISCONNECTED'} /> : null}
       {/* I-063: 화면 심사 (screen audit) tab. */}
       {ready && tab === 'screen' && screenTarget ? <ScreenAuditSection tenantId={actor.tenantId} connectionId={screenTarget.id} accessMethod={screenTarget.accessMethod} canJuryReview={canJuryReview} juryReviewBlocked={(await loadTenantReviewCredit(actor.tenantId)).available === 0} /> : null}
-      {ready && tab === 'screen' && !screenTarget ? <section className={styles.panel}><p>화면 심사를 하려면 화면 접근 연결을 추가해 주세요. 기존 GitHub 연결은 그대로 둡니다.</p></section> : null}
+      {ready && tab === 'screen' && !screenTarget ? <section className={styles.panel}><p>화면 심사를 하려면 화면 접근 연결을 추가해 주세요. 기존 GitHub 연결은 그대로 둬요.</p></section> : null}
       {tab === 'overview' ? <GithubRefreshStatus connectionId={connectionId} /> : null}
     </JuryChrome>
   );

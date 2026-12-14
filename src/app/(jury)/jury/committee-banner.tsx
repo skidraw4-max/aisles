@@ -12,7 +12,7 @@ export function CommitteeBanner({ sceneId, quote }: { sceneId: CommitteeSceneId;
     return (
       <section className={styles.committeeBanner} data-committee-banner="empty" aria-label="위원회 토론 이미지">
         <p className={styles.eyebrow}>위원회 토론</p>
-        <p>토론 이미지를 불러오지 못했어요. 아래 결론은 저장된 심사 결과입니다.</p>
+        <p>토론 이미지를 불러오지 못했어요. 아래 결론은 저장된 심사 결과예요.</p>
       </section>
     );
   }
@@ -27,7 +27,7 @@ export function CommitteeBanner({ sceneId, quote }: { sceneId: CommitteeSceneId;
       />
       <div className={styles.committeeCaption}>
         <p className={styles.eyebrow}>토론 상황 · {scene.label}</p>
-        <p className={styles.muted}>이 장면은 저장된 토론 상황을 나타내며, 최종 결론은 아래 결과입니다.</p>
+        <p className={styles.muted}>이 장면은 저장된 토론 상황을 나타내고, 최종 결론은 아래 결과예요.</p>
         {quote ? <p className={styles.committeeQuote} lang="en">{quote}</p> : null}
       </div>
     </section>

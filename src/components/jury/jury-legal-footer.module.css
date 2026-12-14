@@ -41,7 +41,7 @@
 .console {
   margin-top: 1.5rem;
   padding: 16px 20px;
-  border: 1px solid #e6ebf5;
+  border: 1px solid #E3D5C4;
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 1px 2px rgba(23, 32, 64, 0.04);
@@ -50,7 +50,7 @@
 
 .console .nav a,
 .console .biz a {
-  color: #6258e8;
+  color: #0C4F56;
   font-weight: 700;
 }
 
@@ -75,7 +75,7 @@
 .document {
   margin-top: 2rem;
   padding-top: 1rem;
-  border-top: 1px solid #d5deea;
+  border-top: 1px solid #D9C9B3;
 }
 
 .document .nav a,

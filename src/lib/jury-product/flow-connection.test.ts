@@ -19,7 +19,7 @@ test('landing follows the reference section order and keeps the five roles', () 
   assert.match(landing, /무료 위원 심사 3회로 시작/);
   assert.match(landing, /날짜로 만료되지 않음/);
   assert.doesNotMatch(landing, /status: '진행 중'/);
-  assert.match(landing, /이런 주제를 심사합니다/);
+  assert.match(landing, /이런 주제를 심사해요/);
   assert.doesNotMatch(landing, /지금, AI 위원회가 논의 중인 주제/);
   assert.match(landing, /이메일 인증과 가입 승인, 조직 만들기 다음에 시작해요/);
   assert.doesNotMatch(landing, /예시입니다/);
@@ -83,7 +83,7 @@ test('improvement status names stay separate from a running review', () => {
   const detail = ui.slice(ui.indexOf('export function ReviewDetailBody('), ui.indexOf('const INTAKE_AVAILABILITY'));
   assert.match(detail, /개선안 확인/);
   const services = readFileSync('src/app/(jury)/jury/service-operations-ui.tsx', 'utf8');
-  assert.match(services, /서비스 연결이 완료되었습니다/);
+  assert.match(services, /서비스 연결이 완료됐어요/);
   assert.match(services, /심사 요청하기/);
 });
 

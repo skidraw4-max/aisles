@@ -22,7 +22,7 @@
 .table td {
   height: 44px;
   padding: 0.5rem 14px;
-  border-bottom: 1px solid var(--jury-border, #d5deea);
+  border-bottom: 1px solid var(--jury-border, #D9C9B3);
   text-align: left;
   vertical-align: middle;
   overflow-wrap: anywhere;
@@ -84,7 +84,7 @@
   max-width: 100%;
   margin: 1rem 0 0;
   overflow-x: auto;
-  border: 1px solid var(--jury-border, #d5deea);
+  border: 1px solid var(--jury-border, #D9C9B3);
   border-radius: 12px;
   background: var(--jury-surface-1, #ffffff);
 }
@@ -160,7 +160,7 @@
     display: grid;
     gap: 0.45rem;
     padding: 0.9rem 0.85rem;
-    border-bottom: 1px solid var(--jury-border, #d5deea);
+    border-bottom: 1px solid var(--jury-border, #D9C9B3);
   }
 
   .tableWrap td {

@@ -25,7 +25,7 @@ export default async function AdminAuditPage() {
   return (
     <>
       <h1>작업 이력</h1>
-      <p className={styles.lead}>누가, 어떤 대상의 값을 바꿨는지 최근 기록입니다.</p>
+      <p className={styles.lead}>누가, 어떤 대상의 값을 바꿨는지 최근 기록이에요.</p>
       {rows === null ? <p role="alert">작업 이력을 불러오지 못했어요.</p> : null}
       {rows && rows.length === 0 ? <p className={styles.note}>저장된 관리자 작업이 없어요.</p> : null}
       {rows && rows.length > 0 ? (

@@ -1,4 +1,8 @@
 .screen {
+  --entry-line: #E3D5C4;
+  --entry-muted: #5C5348;
+  --entry-ink: #142033;
+  --entry-action: #0C4F56;
   min-height: 100vh;
   padding: 1.5rem 1.25rem 2.5rem;
   color: #10233f;
@@ -147,20 +151,20 @@
 }
 
 .loginPrimary {
-  border-color: #6258E8;
-  background: #6258E8;
+  border-color: #0C4F56;
+  background: #0C4F56;
   color: #ffffff;
 }
 
 .loginPrimary:hover {
-  border-color: #5146d6;
-  background: #5146d6;
+  border-color: #08383E;
+  background: #08383E;
   color: #ffffff;
 }
 
 .google {
   width: 100%;
-  border-color: #d5deea;
+  border-color: #D9C9B3;
   background: #ffffff;
   color: #10233f;
 }
@@ -317,13 +321,13 @@
   display: grid;
   gap: 0.35rem;
   padding: 0.7rem 0;
-  border-top: 1px solid #E3D5C4;
-  color: #5C5348;
+  border-top: 1px solid var(--entry-line);
+  color: var(--entry-muted);
   font-weight: 600;
 }
 
 .path li[aria-current='step'] {
-  color: #142033;
+  color: var(--entry-ink);
 }
 
 .path p {
@@ -332,12 +336,16 @@
 }
 
 .manualLink {
-  color: #0C4F56;
+  color: var(--entry-action);
   font-weight: 700;
 }
 
 @media (max-width: 720px), (max-height: 500px) and (max-width: 932px) {
   .screen {
+  --entry-line: #E3D5C4;
+  --entry-muted: #5C5348;
+  --entry-ink: #142033;
+  --entry-action: #0C4F56;
     padding: 1.25rem 1rem calc(2rem + env(safe-area-inset-bottom));
   }
 

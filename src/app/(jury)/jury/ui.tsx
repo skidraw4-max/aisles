@@ -354,7 +354,7 @@ export function DashboardBody({ view, labels = {} }: { view: JuryConsoleView; la
       <PageHeader
         crumbs={[{ label: 'AI 심사위원회' }]}
         title="AI 심사위원회"
-        description="다섯 명의 AI 전문가가 서로 다른 관점에서 서비스를 심사하고 개선 방향을 제시합니다."
+        description="다섯 명의 AI 전문가가 서로 다른 관점에서 서비스를 심사하고 개선 방향을 제시해요."
         actions={
           <>
             <ButtonLink variant="primary" icon={Plus} href={juryHref(next.href)}>{next.label}</ButtonLink>
@@ -464,7 +464,7 @@ export function ReviewsBody({ view, filter = '', service = '', period = '' }: { 
         crumbs={[{ label: '홈', href: juryHref('/') }, { label: '결과' }]}
         title="결과"
         guide="reviews"
-        description="심사 이력입니다. 결론, 요청 상태, 요약을 비교하고 상세 결과로 이동하세요."
+        description="심사 이력이에요. 결론, 요청 상태, 요약을 비교하고 상세 결과로 이동하세요."
         actions={<ButtonLink variant="secondary" icon={Plus} href={juryHref('/evidence')}>새 심사 요청</ButtonLink>}
       />
       <div className={styles.segTabs} role="tablist" aria-label="결과 범위">
@@ -635,7 +635,7 @@ export function ReviewDetailBody({ screen, noted }: { screen: ReviewConsoleScree
           {revisedCount > 0 ? <li>토론 후 의견을 고친 위원 {revisedCount}명</li> : null}
         </ul>
         {differenceCount + disputeCount === 0 ? (
-          <p className={`${styles.muted} ${styles.reportEmpty}`}>저장된 토론 요약이 없습니다. 토론을 하지 않았다는 뜻은 아니에요.</p>
+          <p className={`${styles.muted} ${styles.reportEmpty}`}>저장된 토론 요약이 없어요. 토론을 하지 않았다는 뜻은 아니에요.</p>
         ) : null}
         <p><Link className={styles.inline} href={reviewTabHref(screen.reviewId, 'members')}>상세 토론 보기</Link></p>
       </section>
@@ -941,8 +941,8 @@ export function EvidenceBody({ actor, view, query = { q: '', filter: '', page: 1
               <div className={styles.intakeCard}>
               <fieldset>
                 <legend>분석 항목<span className={styles.requiredMark}>1개 이상</span></legend>
-                <p className={styles.muted}>포함할 항목만 오른쪽 상태를 고르세요. 포함 안 함이면 숫자를 넣지 않습니다.</p>
-                <p className={styles.muted}>사용 가능이면 그 기간에 센 개수를 숫자로 넣습니다. 빈칸은 0이 아니고, 정말 0이면 0을 입력합니다.</p>
+                <p className={styles.muted}>포함할 항목만 오른쪽 상태를 고르세요. 포함 안 함이면 숫자를 넣지 않아요.</p>
+                <p className={styles.muted}>사용 가능이면 그 기간에 센 개수를 숫자로 넣어요. 빈칸은 0이 아니고, 정말 0이면 0을 입력해요.</p>
                 <div className={styles.metricHead}>
                   <span>항목</span>
                   <span>측정값</span>
@@ -959,7 +959,7 @@ export function EvidenceBody({ actor, view, query = { q: '', filter: '', page: 1
               <details className={styles.technicalDetails}>
                 <summary>3. 제출 확인</summary>
               <div className={`${styles.intakeCard} ${styles.intakeActions}`}>
-              <p className={styles.muted}>제출 전에 기간과 포함한 항목 수를 한 번 더 확인합니다.</p>
+              <p className={styles.muted}>제출 전에 기간과 포함한 항목 수를 한 번 더 확인해요.</p>
               <IntakeConfirmButton />
               </div>
               </details>
@@ -1162,7 +1162,7 @@ export function ImprovementsBody({
                 <Link className={styles.inline} href={juryHref(`/improvements/${task.id}`)}>상세</Link>
                 <details className={styles.technicalDetails}>
                 <summary>기술 정보</summary>
-                <p>{task.status}</p>
+                <p>{userLabel(task.status)}</p>
                 <p className={styles.identifier}>{task.id}</p>
                 </details>
                 <details className={styles.technicalDetails}>

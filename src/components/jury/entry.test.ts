@@ -33,7 +33,7 @@ test('jury landing and login stay on the jury auth entry and the existing signup
   assert.match(login, /juryOAuthRedirect/);
   assert.match(login, /loginPrimary/);
   const entryCss = readFileSync(new URL('./jury-entry.module.css', import.meta.url), 'utf8');
-  assert.match(entryCss, /\.loginPrimary\s*\{[^}]*background:\s*#6258E8/);
+  assert.match(entryCss, /\.loginPrimary\s*\{[^}]*background:\s*#0C4F56/);
   assert.match(entryCss, /\.primary\s*,\s*\.google\s*\{[^}]*background:\s*#0e7490/);
   assert.equal(login.includes('tenantId'), false);
   assert.match(loginPage, /getJuryEntry/);

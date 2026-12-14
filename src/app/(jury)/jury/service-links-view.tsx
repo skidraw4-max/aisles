@@ -51,7 +51,7 @@ export function ServiceLinksView({
     <div className={styles.linkStack} data-testid="service-links">
       <section className={styles.linkCard} aria-labelledby="service-access-title">
         <h2 id="service-access-title">심사 접근 정보</h2>
-        <p className={styles.linkHelp}>서비스 대표 URL은 서비스 설명용입니다. 화면 심사가 실제로 여는 주소는 화면 접근 연결의 접속 URL입니다.</p>
+        <p className={styles.linkHelp}>서비스 대표 URL은 서비스 설명용이에요. 화면 심사가 실제로 여는 주소는 화면 접근 연결의 접속 URL이에요.</p>
         <dl className={styles.linkFacts}>
           <div>
             <dt>서비스 대표 URL</dt>
@@ -69,7 +69,7 @@ export function ServiceLinksView({
             <span className={styles.linkCardIcon} aria-hidden><GithubMark /></span>
             <div>
               <h2 id="github-link-title">GitHub 저장소 연결</h2>
-              <p className={styles.linkHelp}>{github ? `${github.displayName} · GitHub App으로 저장소를 읽습니다.` : '저장소 심사용 연결입니다.'}</p>
+              <p className={styles.linkHelp}>{github ? `${github.displayName} · GitHub App으로 저장소를 읽어요.` : '저장소 심사용 연결이에요.'}</p>
             </div>
             <StatusBadge status={github?.status ?? 'DISCONNECTED'}>{github ? userLabel(github.status) : '미연결'}</StatusBadge>
           </div>
@@ -79,14 +79,14 @@ export function ServiceLinksView({
               <ButtonLink variant="ghost" href={juryHref(`/services/${github.id}`)}>상태 보기</ButtonLink>
               {canDelete ? <ConnectionDeleteDialog connectionId={github.id} displayName={github.displayName} github label="이 연결만 삭제" /> : null}
             </div>
-          ) : <p className={styles.linkHelp}>GitHub 연결은 이 카드에서 따로 추가합니다.</p>}
+          ) : <p className={styles.linkHelp}>GitHub 연결은 이 카드에서 따로 추가해요.</p>}
         </section>
         <section className={styles.linkCard} aria-labelledby="screen-link-title">
           <div className={styles.linkCardHead}>
             <span className={styles.linkCardIcon} aria-hidden><MonitorSmartphone size={18} /></span>
             <div>
               <h2 id="screen-link-title">화면 접근 연결</h2>
-              <p className={styles.linkHelp}>화면 심사에 쓰는 읽기 전용 접속입니다. GitHub 연결과는 따로 관리합니다.</p>
+              <p className={styles.linkHelp}>화면 심사에 쓰는 읽기 전용 접속이에요. GitHub 연결과는 따로 관리해요.</p>
             </div>
             <StatusBadge status={screen?.status ?? 'DISCONNECTED'}>{screen ? userLabel(screen.status) : '미연결'}</StatusBadge>
           </div>
@@ -111,7 +111,7 @@ export function ServiceLinksView({
             </>
           ) : (
             <>
-              <p className={styles.linkHelp}>화면 접속 URL만 추가합니다. 기존 GitHub 연결은 바꾸지 않아요.</p>
+              <p className={styles.linkHelp}>화면 접속 URL만 추가해요. 기존 GitHub 연결은 바꾸지 않아요.</p>
               {canWrite && serviceId ? (
                 adding ? (
                   <form action={addScreenConnectionAction} className={styles.linkForm}>
@@ -141,7 +141,7 @@ export function ServiceLinksView({
       {canDelete && serviceId ? (
         <section className={`${styles.linkCard} ${styles.linkDanger}`} aria-labelledby="service-delete-title">
           <h2 id="service-delete-title">서비스 삭제</h2>
-          <p className={styles.linkHelp}>위험 작업입니다. 서비스를 삭제하면 GitHub 연결과 화면 접근 연결이 각각 삭제됩니다. 연결 하나만 지우려면 위 카드의 삭제 버튼을 사용하세요.</p>
+          <p className={styles.linkHelp}>위험 작업이에요. 서비스를 삭제하면 GitHub 연결과 화면 접근 연결이 각각 삭제돼요. 연결 하나만 지우려면 위 카드의 삭제 버튼을 써 주세요.</p>
           <form action={deleteServiceGroupAction} className={styles.linkForm}>
             <input type="hidden" name="connectionId" value={connectionId} />
             <input type="hidden" name="serviceId" value={serviceId} />

@@ -62,7 +62,7 @@ export function DomainPersonaChoices({
   connectionMode?: DomainConnectionMode;
   connectionPersonaId?: string | null;
   resolved: DomainPersona | null;
-  action?: (formData: FormData) => Promise<void>;
+  action?: (formData: FormData) => void | Promise<void>;
 }) {
   const notes = scope === 'connection' ? [...DOMAIN_SETTING_NOTES, ...DOMAIN_CONNECTION_NOTES] : [...DOMAIN_SETTING_NOTES];
   const selected = scope === 'tenant'

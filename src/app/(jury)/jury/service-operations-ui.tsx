@@ -44,7 +44,7 @@ function NextAction({ model, observationNeeded, screenFollow = null, screenHref,
         <h3>다음 할 일</h3>
         <p>화면 심사 시작</p>
         <p><a className={buttonClass('primary')} href={screenHref}>화면 심사 시작</a></p>
-        <p className={styles.secondaryHint}>관찰 결과가 있으면 그 화면을 포함하고, 없으면 메뉴를 찾아 화면 심사를 진행합니다.</p>
+        <p className={styles.secondaryHint}>관찰 결과가 있으면 그 화면을 포함하고, 없으면 메뉴를 찾아 화면 심사를 진행해요.</p>
       </section>
     );
   }
@@ -54,7 +54,7 @@ function NextAction({ model, observationNeeded, screenFollow = null, screenHref,
         <h3>다음 할 일</h3>
         <p>위원 심사</p>
         <p><a className={buttonClass('primary')} href={screenHref}>위원 심사로 이동</a></p>
-        <p className={styles.secondaryHint}>끝난 화면 심사 결과로 위원 심사를 진행합니다.</p>
+        <p className={styles.secondaryHint}>끝난 화면 심사 결과로 위원 심사를 진행해요.</p>
       </section>
     );
   }
@@ -314,7 +314,7 @@ export function ServiceNextActionPanel({ model, observationNeeded, screenFollow 
     <section className={styles.panel}>
       {!screenFollow && connectedWithoutReview ? (
         <>
-          <p>서비스 연결이 완료되었습니다. 연결만으로 심사가 시작되지는 않아요.</p>
+          <p>서비스 연결이 완료됐어요. 연결만으로 심사가 시작되지는 않아요.</p>
           <p><Link className={styles.inline} href={juryHref(`/services/${model.connectionId}`, { tab: 'screen' })}>심사 요청하기</Link></p>
         </>
       ) : null}

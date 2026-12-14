@@ -23,7 +23,7 @@ import styles from '../jury.module.css';
 const COPY: Record<string, string> = {
   saved: '입금 신청을 받았어요. 입금 확인을 기다려 주세요.',
   pending: '확인 대기인 신청이 있어요.',
-  'pass-active': '남은 횟수가 있는 동안에는 같은 상품을 현재 이용권에 더합니다.',
+  'pass-active': '남은 횟수가 있는 동안에는 같은 상품을 현재 이용권에 더해요.',
   future: '이미 시작 전인 이용권이 있어요.',
   'too-soon': '신청 내용을 확인하지 못했어요.',
   invalid: '신청 내용을 확인하지 못했어요.',

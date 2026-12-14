@@ -76,7 +76,7 @@ test('the report page reads the stored review and does not start work', () => {
   assert.match(body, /주요 발견 문제/);
   assert.match(body, /개선 권고/);
   assert.match(body, /종합 의견/);
-  assert.match(body, /저장된 토론 요약이 없습니다/);
+  assert.match(body, /저장된 토론 요약이 없어요/);
   assert.match(body, /권장 조치/);
   assert.match(body, /reportPriorityBand/);
   assert.match(body, /committeeRoleLabel/);
