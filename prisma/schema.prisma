@@ -32,6 +32,8 @@ model User {
   juryMemberships      JuryMembership[]
   juryServiceMembers   JuryServiceMember[]
   juryInvitationsSent  OrganizationInvitation[] @relation("JuryInvitationInviter")
+  jurySignupGate       JurySignupGate?
+  juryOperator         JuryOperator?
   createdAt            DateTime                 @default(now())
 }
 
@@ -310,6 +312,12 @@ enum JuryMemberRole {
   VIEWER
 }
 
+enum JurySignupStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum JuryServicePermission {
   VIEW
   REVIEW
@@ -325,6 +333,12 @@ enum JuryAccessMethod {
   FILE_UPLOAD
   /// I-072: GA4 viewer invite to the Jury service account (no customer credential stored).
   GA4_VIEWER
+}
+
+enum JuryConnectionKind {
+  GITHUB
+  SCREEN
+  OTHER
 }
 
 enum JuryConnectionStatus {
@@ -475,9 +489,11 @@ enum JuryChangeRiskLevel {
 model JuryTenant {
   id                     String                       @id
   name                   String
+  domainPersonaId        String?                      @db.VarChar(40)
   createdAt              DateTime                     @default(now())
   memberships            JuryMembership[]
   connections            JuryServiceConnection[]
+  services               JuryService[]
   scopes                 JuryAccessScope[]
   discoveries            JuryDiscoveryResult[]
   metrics                JuryNormalizedMetric[]
@@ -506,6 +522,10 @@ model JuryTenant {
   visualAudits           JuryVisualAudit[]
   ownershipVerifications JuryOwnershipVerification[]
   invitations            OrganizationInvitation[]
+  deposits               JuryDepositRequest[]
+  accessPasses           JuryAccessPass[]
+  allowance              JuryTenantAllowance?
+  reviewCharges          JuryReviewCharge[]
 }
 
 model JuryMembership {
@@ -522,13 +542,174 @@ model JuryMembership {
   @@index([userId])
 }
 
+/// Jury-only signup approval. Existing users are backfilled APPROVED. Hub User.role is unrelated.
+model JurySignupGate {
+  userId           String           @id
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status           JurySignupStatus
+  rejectionReason  String?          @db.VarChar(500)
+  notifiedAt       DateTime?
+  decidedAt        DateTime?
+  decidedByUserId  String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([status])
+}
+
+enum JuryOperatorRole {
+  SUPER_ADMIN
+}
+
+/// Server-checked Jury operator. Not the hub User.role and not an organization ADMIN.
+model JuryOperator {
+  userId    String           @id
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      JuryOperatorRole
+  createdAt DateTime         @default(now())
+}
+
+enum JuryDepositStatus {
+  REQUESTED
+  CONFIRMED
+  MISMATCH
+  CANCELLED
+}
+
+model JuryDepositRequest {
+  id              String            @id
+  tenantId        String
+  tenant          JuryTenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  amountKrw       Int
+  orgCode         String            @db.VarChar(40)
+  depositorName   String            @db.VarChar(80)
+  reviewQuota     Int
+  planId          String?           @db.VarChar(20)
+  kind            JuryDepositKind   @default(PLAN)
+  targetPassId    String?
+  targetPass      JuryAccessPass?   @relation("DepositTarget", fields: [targetPassId], references: [id], onDelete: Restrict)
+  passStartsAt    DateTime
+  passEndsAt      DateTime?
+  status          JuryDepositStatus @default(REQUESTED)
+  requestedAt     DateTime          @default(now())
+  decidedAt       DateTime?
+  decidedByUserId String?
+  pass            JuryAccessPass?   @relation("GrantedPass")
+
+  @@index([tenantId])
+  @@index([status])
+}
+
+enum JuryDepositKind {
+  PLAN
+  UPGRADE
+  SCHEDULE
+  TOPUP
+}
+
+enum JuryPassStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+model JuryAccessPass {
+  id          String              @id
+  tenantId    String
+  tenant      JuryTenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  status      JuryPassStatus
+  startsAt    DateTime
+  endsAt      DateTime?
+  reviewQuota Int
+  reviewUsed  Int                 @default(0)
+  planId      String?             @db.VarChar(20)
+  depositId   String?             @unique
+  deposit     JuryDepositRequest? @relation("GrantedPass", fields: [depositId], references: [id], onDelete: Restrict)
+  targetedBy  JuryDepositRequest[] @relation("DepositTarget")
+  charges     JuryReviewCharge[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([tenantId, status])
+}
+
+/// Absent row means the organization keeps the existing signup-only access.
+model JuryTenantAllowance {
+  tenantId        String     @id
+  tenant          JuryTenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  freeReviewQuota Int
+  freeReviewUsed  Int        @default(0)
+  updatedAt       DateTime   @updatedAt
+}
+
+enum JuryReviewChargeStatus {
+  HELD
+  COMMITTED
+  RELEASED
+}
+
+enum JuryReviewChargeSource {
+  FREE
+  PASS
+}
+
+/// One committee review spends at most one held charge. Success commits it. Failure releases it.
+model JuryReviewCharge {
+  id              String                 @id
+  tenantId        String
+  tenant          JuryTenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  reviewRequestId String                 @unique
+  source          JuryReviewChargeSource
+  passId          String?
+  pass            JuryAccessPass?        @relation(fields: [passId], references: [id], onDelete: Restrict)
+  status          JuryReviewChargeStatus
+  createdAt       DateTime               @default(now())
+  settledAt       DateTime?
+
+  @@index([tenantId, status])
+}
+
+model JuryAdminAudit {
+  id             String   @id
+  actorUserId    String
+  action         String   @db.VarChar(40)
+  targetUserId   String?
+  targetTenantId String?
+  before         Json?
+  after          Json?
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorUserId])
+}
+
+/// One product. Connections hang off this row; credentials stay on each connection.
+model JuryService {
+  id           String                  @id
+  tenantId     String
+  tenant       JuryTenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  displayName  String
+  /// Representative product URL. Independent of a SCREEN connection's access URL.
+  canonicalUrl String?
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+  connections  JuryServiceConnection[]
+
+  @@index([tenantId])
+}
+
 model JuryServiceConnection {
   id                     String                       @id
   tenantId               String
   tenant                 JuryTenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  serviceId              String?
+  service                JuryService?                 @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   serviceKey             String
   displayName            String
+  connectionKind         JuryConnectionKind           @default(OTHER)
   accessMethod           JuryAccessMethod
+  /// SCREEN entry URL. Not assumed equal to JuryService.canonicalUrl.
+  accessUrl              String?
   status                 JuryConnectionStatus
   /// Pointer into a secret store. Not an OAuth token, API key, or password.
   credentialRef          String?
@@ -548,11 +729,16 @@ model JuryServiceConnection {
   ownershipVerifications JuryOwnershipVerification[]
   /// I-072: non-secret provider settings (e.g. GA4 property id). Never credentials.
   providerConfig         Json?
+  /// INHERIT uses the tenant domain. SET stores domainPersonaId. CLEAR reviews with five members.
+  domainPersonaMode      String                       @default("INHERIT") @db.VarChar(20)
+  domainPersonaId        String?                      @db.VarChar(40)
   /// I-079: soft delete. Set when an OWNER/ADMIN deletes the connection (status becomes DISCONNECTED).
   disconnectedAt         DateTime?
   disconnectedByUserId   String?
 
   @@index([tenantId])
+  @@index([serviceId])
+  @@index([tenantId, serviceId])
 }
 
 /// I-039: READ_ONLY_ACCOUNT credential, envelope-encrypted. No plaintext column.
@@ -926,6 +1112,8 @@ model JuryReviewRequest {
   status            JuryReviewStatus
   coreRootDir       String
   requestedByUserId String?
+  /// Domain persona id captured when the review started. Null keeps the five-member review.
+  domainPersonaId   String?               @db.VarChar(40)
   result            JuryReviewResult?
   humanDecision     JuryHumanDecision?
   /// RM-01: lifecycle metadata. Rows created before RM-01 keep resultSource=UNKNOWN_LEGACY.
@@ -1068,6 +1256,12 @@ model JuryImprovementTask {
   objective          String?
   constraints        Json?
   provenance         Json?
+  /// Display-only record of what a person actually changed. Never read by the review board.
+  userPriority       String?
+  userChangeNote     String?
+  userCompletedOn    DateTime?
+  userReferenceUrl   String?
+  userMemo           String?
   createdAt          DateTime?
   updatedAt          DateTime?
   executions         JuryAgentExecution[]
