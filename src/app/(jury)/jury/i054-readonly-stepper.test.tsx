@@ -17,7 +17,7 @@ test('current step follows stored scope, credential and login plan', () => {
   assert.equal(currentReadonlyStep({}), 1);
   assert.equal(currentReadonlyStep({ scope }), 2);
   assert.equal(currentReadonlyStep({ scope, stored }), 2);
-  assert.equal(currentReadonlyStep({ scope, stored, login }), 3);
+  assert.equal(currentReadonlyStep({ scope, stored, login }), 'ready');
   assert.equal(scopeSummaryText(scope), 'https://app.example.com 외 1개 · 관찰 경로 2개');
 });
 
@@ -55,9 +55,17 @@ test('step 2 with a credential but no login plan (after re-consent) allows savin
   assert.match(html, /비워 두면 저장된 아이디\(ab\*\*\*\)를 그대로 써요/);
 });
 
-test('step 3: one big primary 관찰 실행 button, no scope or login inputs, summaries with 교체', () => {
+test('step 3: saved account points at 화면 심사 and keeps 관찰 inside a collapsed details', () => {
   const html = render({ consentAccepted: true, scope, stored, login });
-  assert.match(html, /<button type="submit" class="primary big"[^>]*>▶ 관찰 실행<\/button>/);
+  assert.equal(currentReadonlyStep({ scope, stored, login }), 'ready');
+  assert.match(html, /화면 심사를 시작하세요/);
+  assert.match(html, /href="[^"]*\/services\/c1\?tab=screen#screen-audit-title"/);
+  const auditLink = html.indexOf('화면 심사 시작</a>');
+  const observeHeading = html.indexOf('<h4>③ 관찰</h4>');
+  const observeDetails = html.indexOf('<summary>미리 관찰하기</summary>');
+  assert.ok(auditLink > 0 && auditLink < observeHeading && observeHeading < observeDetails);
+  assert.doesNotMatch(html, /<button type="submit" class="primary big"[^>]*>▶ 관찰 실행<\/button>/);
+  assert.doesNotMatch(html, /aria-current="step"[^>]*>③ 관찰/);
   assert.doesNotMatch(html, /name="allowedOrigins"|name="loginUrl"|name="password"/);
   assert.match(html, /계정 ab\*\*\* · 만료 2026-11-09 12:00 KST · 로그인 https:\/\/app.example.com\/login/);
   assert.match(html, />교체<\/button>/);
@@ -86,7 +94,7 @@ test('header next action, DEGRADED warning badge and route wording', async () =>
   assert.equal(observationTakesPriority(m('collect-evidence'), false), false);
   assert.equal(observationTakesPriority(m('discover'), true), false);
   const ui = readFileSync('src/app/(jury)/jury/service-operations-ui.tsx', 'utf8');
-  assert.match(ui, /tab=connect#observe/);
+  assert.match(ui, /observeHref/);
   // I-083: DEGRADED is rendered by StatusBadge with the partial (warning) tone.
   assert.match(ui, /<StatusBadge status=\{model.health\}/);
   const { statusTone } = await import('@/lib/jury-product/status-tone');

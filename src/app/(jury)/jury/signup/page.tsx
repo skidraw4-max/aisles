@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { JuryEmailNotice } from '@/components/jury/JuryEmailNotice';
 import { JurySignupForm } from '@/components/jury/JurySignupForm';
 import { juryReturnQuery, safeJuryNext } from '@/lib/jury-product/jury-url';
-import { getJuryEntry } from '@/lib/jury-product/session';
+import { getJuryEntry, redirectIfSignupHeld } from '@/lib/jury-product/session';
 import { readJurySessionEmail } from '../load';
 
 export const metadata: Metadata = {

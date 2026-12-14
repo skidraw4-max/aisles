@@ -10,7 +10,7 @@
   display: grid;
   gap: 0.25rem;
   min-width: 0;
-  color: #8ea0b8;
+  color: #4d627d;
   font-size: 0.75rem;
 }
 
@@ -20,15 +20,15 @@
   padding: 0.35rem 0.6rem;
   border: 1px solid rgba(158, 182, 222, 0.35);
   border-radius: 2px;
-  background: #0b1220;
-  color: #e7edf5;
+  background: #ffffff;
+  color: #10233f;
   font: inherit;
   font-size: 0.9375rem;
   text-overflow: ellipsis;
 }
 
 .create {
-  color: #c5d7ff;
+  color: #0e7490;
   font-size: 0.875rem;
   text-underline-offset: 0.18em;
 }

@@ -4,7 +4,7 @@ import { JuryEmailNotice } from '@/components/jury/JuryEmailNotice';
 import listStyles from '@/components/jury/invitation.module.css';
 import { juryHref, juryLoginHref } from '@/lib/jury-product/jury-url';
 import { organizationSecurityOverview } from '@/lib/jury-product/organization-security';
-import { getJuryEntry } from '@/lib/jury-product/session';
+import { getJuryEntry, redirectIfSignupHeld } from '@/lib/jury-product/session';
 import { JuryChrome } from '../../ui';
 import { PageHeader } from '../../page-layout';
 import { readJurySessionEmail } from '../../load';
@@ -23,6 +23,7 @@ const SECTIONS = [
 
 export default async function JuryOrganizationSecurityPage() {
   const entry = await getJuryEntry();
+  redirectIfSignupHeld(entry);
   if (!entry.ok && entry.reason === 'EMAIL_UNVERIFIED') {
     return <JuryEmailNotice email={await readJurySessionEmail()} />;
   }
@@ -32,7 +33,14 @@ export default async function JuryOrganizationSecurityPage() {
   return (
     <JuryChrome actor={entry}>
       <PageHeader crumbs={[{ label: '홈', href: juryHref('/') }, { label: '관리' }, { label: '조직 보안' }]} title="조직 보안" />
-      <p className={listStyles.empty}>현재 정책을 보여 주는 화면이에요. 이 설정은 여기서 변경할 수 없어요.</p>
+      <p className={listStyles.empty}>읽는 화면이에요. 현재 정책을 보여 주며, 이 설정은 여기서 변경할 수 없어요. 멤버는 멤버 관리, 초대는 초대, 서비스별 권한은 서비스 접근 권한에서 바꿔요.</p>
+      <p>
+        <a href={juryHref('/organization/members')}>멤버 관리</a>
+        {' · '}
+        <a href={juryHref('/organization/invitations')}>초대</a>
+        {' · '}
+        <a href={juryHref('/organization/services')}>서비스 접근 권한</a>
+      </p>
       {SECTIONS.map(([key, title]) => (
         <section key={key}>
           <h3>{title}</h3>

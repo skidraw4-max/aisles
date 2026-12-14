@@ -6,6 +6,7 @@ import { getPublicSiteUrl } from '@/lib/site-url';
 import { createClient } from '@/lib/supabase/client';
 import { juryEmailVerificationDestination, juryHref } from '@/lib/jury-product/jury-url';
 import { maskJuryEmail } from '@/lib/jury-product/jury-signup';
+import { FirstRunPath } from './FirstRunPath';
 import styles from './jury-entry.module.css';
 
 export function JuryEmailNotice({ email }: { email?: string | null }) {
@@ -47,11 +48,10 @@ export function JuryEmailNotice({ email }: { email?: string | null }) {
         <p className={styles.copy}>AIsles Jury를 계속 사용하려면 이메일을 인증해 주세요.</p>
         {status ? <p className={styles.note} role="status">{status}</p> : null}
         {error ? <p className={styles.alert} role="alert">{error}</p> : null}
-        <div className={styles.actions}>
-          <Link className={styles.primary} href={juryHref('/login')}>
-            로그인으로 돌아가기
-          </Link>
-        </div>
+        <FirstRunPath
+          current="verify"
+          action={<Link className={styles.primary} href={juryHref('/login')}>로그인으로 돌아가기</Link>}
+        />
         <p className={styles.signup}>
           메일을 받지 못했나요?{' '}
           <button className={styles.textButton} type="button" onClick={() => void resend()} disabled={!email || loading}>

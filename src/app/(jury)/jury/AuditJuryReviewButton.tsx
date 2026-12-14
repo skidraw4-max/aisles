@@ -7,6 +7,7 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Gavel } from 'lucide-react';
 import type { pollAuditJuryReviewAction, startAuditJuryReviewAction } from './actions';
+import { juryHref } from '@/lib/jury-product/jury-url';
 import { auditJuryFailureText, auditJuryResultHref, auditJurySteps, type AuditJuryPhase } from '@/lib/jury-product/services/screen-audit/audit-jury-ui';
 import { Button } from './jury-controls';
 
@@ -75,7 +76,7 @@ export function AuditJuryReviewButton(props: {
         </ol>
       ) : null}
       {phase === 'running' || phase === 'starting' ? <p role="status">위원 5명이 근거를 검토하고 있어요. 보통 1~4분 걸리고, 이 화면을 떠나도 심사는 계속돼요.</p> : null}
-      {error ? <p role="alert">{auditJuryFailureText(error)}</p> : null}
+      {error ? <p role="alert">{auditJuryFailureText(error)}{error === 'PASS_REQUIRED' ? <> <a href={juryHref('/billing')}>이용권 신청</a></> : null}</p> : null}
     </div>
   );
 }

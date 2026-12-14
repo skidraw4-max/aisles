@@ -1,16 +1,16 @@
 import Link from 'next/link';
 import { DASHBOARD_STAT_HREFS, dashboardStatAriaLabel } from '@/lib/jury-product/dashboard-stat-hrefs';
-import { homeNextAction } from '@/lib/jury-product/home-next-action';
+import { improvementFlowLabel, userPriorityLabel, type ImprovementWorkNote } from '@/lib/jury-product/improvement-work-note';
 import { juryDevUi } from '@/lib/jury-product/dev-ui';
 import { listHref, pageList, type ListQuery } from '@/lib/jury-product/list-paging';
 import type { ReactNode } from 'react';
-import { DISPLAY_FLAG_LABELS, cycleStatusLabel, displayModelForCatalogRow } from '@/lib/jury-product/review-display-model';
+import { DISPLAY_FLAG_LABELS, cycleStatusLabel, displayModelForCatalogRow, displayNeedsAttention } from '@/lib/jury-product/review-display-model';
 import { buildRequestStatusRows } from '@/lib/jury-product/review-request-status';
 import { redirect } from 'next/navigation';
 import { juryEntrySurface } from '@/components/jury/entry';
 import { JuryUserManualLinks } from '@/components/jury/JuryUserManualLinks';
 import { OrganizationSwitcher } from '@/components/jury/OrganizationSwitcher';
-import { JURY_USER_MANUAL_PDF, JURY_USER_MANUAL_VERSION } from '@/lib/jury-product/jury-user-manual';
+import { JURY_USER_MANUAL_PDF } from '@/lib/jury-product/jury-user-manual';
 import { listOrganizationsForUser } from '@/lib/jury-product/jury-db';
 import { juryHref } from '@/lib/jury-product/jury-url';
 import {
@@ -28,27 +28,39 @@ import { projectConsoleEvidence, projectConsoleIntakeForm } from '@/lib/jury-pro
 import { intakePeriodDefaults } from '@/lib/jury-product/evidence-period';
 import type { ReviewConsoleScreen } from '@/lib/jury-product/review-console';
 import { projectImprovementRows } from '@/lib/jury-product/product-improvement';
+import { homeNextAction } from '@/lib/jury-product/home-next-action';
 import { formatMeasuredValue, projectAudit, projectDashboard, projectTraceLineage, SHELL_EMPTY, SHELL_UNAVAILABLE } from '@/lib/jury-product/product-shell';
-import { acknowledgeHumanReview, createHumanImprovementTask, createJuryTenant, decideCatalogScope, decideJuryScope, handoffHumanImprovement, proposeCatalogScope, runHumanAgentExecution, runHumanChangeGate, runProductChangeGate, runProductChangeGateReReview, runHumanReReview, createReReviewImprovementTask, approveReReviewAgentAction, handoffReReviewImprovement, runReReviewAgentExecution, runReReviewChangeGate, runSecondReReview, createSecondReReviewImprovementTask, approveSecondImprovementTask, handoffSecondImprovementTask, runSecondChangeGate, runLaterReReview, createLaterReReviewImprovementTask, approveLaterImprovementTask, handoffLaterImprovementTask, runLaterAgentExecution, runLaterChangeGate, runFollowingReReview, runJuryDiscovery, stopJuryAutoLoop, submitJuryAction, submitTenantEvidenceIntake, submitTenantReview } from './actions';
+import { reviewMatchesSelection } from '@/lib/jury-product/review-list-filter';
+import { createHumanImprovementTask, createJuryTenant, decideCatalogScope, decideJuryScope, handoffHumanImprovement, proposeCatalogScope, runHumanAgentExecution, runHumanChangeGate, runProductChangeGate, runProductChangeGateReReview, runHumanReReview, createReReviewImprovementTask, approveReReviewAgentAction, handoffReReviewImprovement, runReReviewAgentExecution, runReReviewChangeGate, runSecondReReview, createSecondReReviewImprovementTask, approveSecondImprovementTask, handoffSecondImprovementTask, runSecondChangeGate, runLaterReReview, createLaterReReviewImprovementTask, approveLaterImprovementTask, handoffLaterImprovementTask, runLaterAgentExecution, runLaterChangeGate, runFollowingReReview, runJuryDiscovery, stopJuryAutoLoop, submitJuryAction, submitTenantEvidenceIntake, submitTenantReview, saveImprovementWorkNote } from './actions';
 import type { ProductReReviewState } from '@/lib/jury-product/product-change-gate-rereview';
-import { loadShellIdentity } from './load';
+import { JuryLegalFooter } from '@/components/jury/JuryLegalFooter';
+import { isJurySignupAdmin } from '@/lib/jury-product/signup-gate';
+import { loadShellIdentity, readJurySessionEmail } from './load';
 import { LogoutButton, ProductNav } from './shell-client';
-import { TranslationHint } from './ui-primitives';
+import { OrgMenu, UserMenu } from './shell-menus';
+import { FlowGuide } from './flow-guide';
+import { DesktopOpen, EvidenceList } from './narrow-flow';
 import { CopyIdButton, ReviewSummaryDialog } from './ReviewSummaryDialog';
+import { HumanChoiceForm } from './human-choice-form';
 import { AcceptanceCriteriaDialog } from './AcceptanceCriteriaDialog';
 import { formatKstFull, formatKstShort, shortId } from './review-summary-format';
-import { ConfidenceLine, ImprovementProposalsPanel, ResultComparison, reviewTabHref } from './review-tabs-ui';
+import { CommitteeBanner } from './committee-banner';
+import { selectCommitteeScene } from '@/lib/jury-product/committee-scene';
+import { ConfidenceLine, DomainOpinionBlock, ImprovementProposalsPanel, MemberOpinionCard, ResultComparison, ReviewMemberStrip, ReviewReportHero, reviewTabHref } from './review-tabs-ui';
 import type { JuryMembership } from '@/lib/jury-product/records';
 import { JURY_CLAIM_MAX_LENGTH } from '@/lib/jury-product/records';
 import { ReviewRequestFields } from './review-request-fields';
 import { CONNECTED_EVIDENCE_REVIEW_NOTICE, evidenceReviewPath } from '@/lib/jury-product/evidence-review-path';
+import { IntakeConfirmButton } from './intake-confirm-button';
 import { ReviewSubmitButton } from './review-submit-button';
 import { evidenceReviewStatus } from '@/lib/jury-product/evidence-review-status';
 import { evidenceServiceFilter, evidenceServiceInfo } from '@/lib/jury-product/evidence-service';
-import { auditActionLabel, DECISION_GUIDANCE, displayText, traceLabel, userLabel } from '@/lib/jury-product/ui-labels';
+import { auditActionLabel, automationStatusSentence, COMMITTEE_ROLE_LABELS, DECISION_GUIDANCE, displayText, metricLabel, traceLabel, userLabel } from '@/lib/jury-product/ui-labels';
 import styles from './jury.module.css';
 import { Button, ButtonLink, StatusBadge, buttonClass } from './jury-controls';
 import { EmptyState, PageHeader } from './page-layout';
+import { ImprovementCycle } from './improvement-cycle';
+import { MetricIntakeRow } from './metric-intake-row';
 import { ArrowRight, Check, FileText, Lightbulb, Play, Plus, Send, Square, X } from 'lucide-react';
 
 const GATE_COPY: Record<Exclude<JuryActor, { ok: true }>['reason'], string> = {
@@ -63,18 +75,31 @@ function compactIdentifier(value: string, start = 10, end = 8): string {
   return `${value.slice(0, start)}…${value.slice(-end)}`;
 }
 
+function personName(id: string, labels: Readonly<Record<string, string>>): string {
+  const name = labels[id];
+  return name && name !== id ? name : '사용자';
+}
+
+function serviceStatusLine(counts: readonly { status: string; count: number }[]): string {
+  if (counts.length === 0) return '연결 없음';
+  return counts.map(({ status, count }) => `${status === 'CONNECTED' ? '정상' : userLabel(status)} ${count}`).join(' · ');
+}
+
 export async function JuryChrome({
   actor,
   notice,
+  noticeLink,
   children,
 }: {
   actor: JuryActor;
   notice?: string;
+  noticeLink?: { href: string; label: string } | null;
   children: React.ReactNode;
 }) {
   if (juryEntrySurface(actor) === 'landing') redirect(juryHref('/'));
   if (!actor.ok && actor.reason === 'NO_MEMBERSHIP') redirect(juryHref('/organization/create'));
   const identity = actor.ok ? await loadShellIdentity(actor) : null;
+  const signupAdmin = actor.ok && isJurySignupAdmin(await readJurySessionEmail());
   const listed = actor.ok ? await listOrganizationsForUser(actor.userId).catch(() => []) : [];
   const organizations = listed.length > 0
     ? listed
@@ -84,40 +109,37 @@ export async function JuryChrome({
   return (
     <div className={styles.wrap}>
       <header className={styles.header}>
-        <div>
-          <h1 className={styles.title}>AIsles Jury{actor.ok && actor.role === 'VIEWER' ? <> <StatusBadge status="VIEW_ONLY" title="열람자 역할은 내용을 볼 수만 있어요.">보기 전용</StatusBadge></> : null}</h1>
-          <p className={styles.lead}>
-            심사 요청부터 결과 확인, 조직 관리까지 한 곳에서 진행해요.
-          </p>
-        </div>
         {actor.ok ? (
-          <div className={styles.identity}>
+          <div className={styles.headerBar}>
+            <OrgMenu organizations={organizations} activeTenantId={actor.tenantId}>
+              <Link className={styles.inline} href={juryHref('/settings')}>조직 관리</Link>
+            </OrgMenu>
+            <UserMenu
+              userLabel={identity?.userLabel ?? displayText(SHELL_UNAVAILABLE)}
+              role={actor.role}
+              roleLabel={userLabel(actor.role)}
+            />
+          </div>
+        ) : null}
+      </header>
+      {actor.ok ? <FlowGuide userId={actor.userId} /> : null}
+      <ProductNav
+        signupAdmin={signupAdmin}
+        viewOnly={actor.ok && actor.role === 'VIEWER'}
+        account={actor.ok ? (
+          <>
             <OrganizationSwitcher organizations={organizations} activeTenantId={actor.tenantId} />
-            <p className={styles.muted}>
-              <Link className={styles.inline} href={juryHref('/organization/members')}>멤버</Link>
-              {' · '}
-              <Link className={styles.inline} href={juryHref('/organization/services')}>서비스 권한</Link>
-              {' · '}
-              <Link className={styles.inline} href={juryHref('/organization/security')}>보안</Link>
-              {decideJuryMutation({ actor, action: 'membership.write', resourceTenantId: actor.tenantId }).ok ? (
-                <>
-                  {' · '}
-                  <Link className={styles.inline} href={juryHref('/organization/invitations')}>초대</Link>
-                </>
-              ) : null}
-            </p>
             <p className={styles.muted}>
               사용자 <strong>{identity?.userLabel ?? displayText(SHELL_UNAVAILABLE)}</strong>
               {' · '}
               역할 <StatusBadge status={actor.role} title={actor.role}>{userLabel(actor.role)}</StatusBadge>
             </p>
             <LogoutButton />
-          </div>
+          </>
         ) : null}
-      </header>
-      <ProductNav />
+      />
       <main>
-      {notice ? <p className={styles.notice} role="status">{noticeText(notice)}</p> : null}
+      {notice ? <p className={styles.notice} role="status">{noticeText(notice)}{noticeLink ? <> <Link className={styles.inline} href={noticeLink.href}>{noticeLink.label}</Link></> : null}</p> : null}
       {actor.ok ? (
         children
       ) : (
@@ -135,12 +157,18 @@ export async function JuryChrome({
         </section>
       )}
       </main>
+      <JuryLegalFooter tone="console" />
     </div>
   );
 }
 
 function noticeText(code: string): string {
   if (code === 'FORBIDDEN') return '이 역할에는 해당 변경 권한이 없어요.';
+  if (code === 'KIND_TAKEN') return '같은 종류의 연결이 이미 있어요.';
+  if (code === 'INVALID_URL') return '화면 주소는 http 또는 https만 저장할 수 있어요. 계정 정보와 쿼리는 빼 주세요.';
+  if (code === 'NOT_FOUND') return '서비스를 찾지 못했어요.';
+  if (code === 'NAME_MISMATCH') return '입력한 이름이 서비스 이름과 같지 않아요.';
+  if (code === 'PARTIAL') return '일부 연결만 삭제됐어요. 남은 연결을 다시 삭제할 수 있어요.';
   if (code === 'TENANT_MISMATCH') return '다른 조직의 데이터는 변경할 수 없어요.';
   if (code === 'NOT_IMPLEMENTED') return '권한은 확인됐지만, 이 단계에는 저장소가 없어 변경을 기록하지 않아요.';
   if (code === 'NO_MEMBERSHIP') return 'membership이 없는 계정이에요.';
@@ -212,7 +240,7 @@ function noticeText(code: string): string {
 function CreateTenantForm() {
   return (
     <form action={createJuryTenant}>
-      <p className={styles.muted}>조직 이름만 입력하면 돼요.</p>
+      <p className={styles.muted}>조직 이름만 입력하면 돼요. 이미 속한 조직이 있어도 새 조직을 만들 수 있고, 기존 조직의 서비스와 심사 결과는 바뀌지 않아요.</p>
       <input className={styles.field} name="tenantName" placeholder="조직 이름" required />
       <input type="hidden" name="tenantId" value="client-supplied-tenant" />
       <button className={buttonClass('secondary')} type="submit">
@@ -310,7 +338,7 @@ function DashboardStatCard({
   );
 }
 
-export function DashboardBody({ view }: { view: JuryConsoleView }) {
+export function DashboardBody({ view, labels = {} }: { view: JuryConsoleView; labels?: Readonly<Record<string, string>> }) {
   const board = projectDashboard(view);
   if (!board.available) {
     return (
@@ -322,107 +350,20 @@ export function DashboardBody({ view }: { view: JuryConsoleView }) {
   }
   const next = homeNextAction(board);
   return (
-    <>
+    <div className={styles.dashboardFrame}>
       <PageHeader
-        crumbs={[{ label: '홈' }]}
-        title="홈"
-        description="지금 해야 할 일과 최근 결과를 한눈에 확인하세요."
-        actions={<JuryUserManualLinks variant="header" />}
+        crumbs={[{ label: 'AI 심사위원회' }]}
+        title="AI 심사위원회"
+        description="다섯 명의 AI 전문가가 서로 다른 관점에서 서비스를 심사하고 개선 방향을 제시합니다."
+        actions={
+          <>
+            <ButtonLink variant="primary" icon={Plus} href={juryHref(next.href)}>{next.label}</ButtonLink>
+            <JuryUserManualLinks variant="header" />
+          </>
+        }
       />
-      <section className={`${styles.panel} ${styles.nextAction}`}>
-        <div>
-          <p className={styles.eyebrow}>지금 할 일</p>
-          <h2>{next.title}</h2>
-          <p className={styles.muted}>{next.description}</p>
-        </div>
-        <ButtonLink variant="primary" icon={next.href === '/reviews' ? FileText : Play} href={juryHref(next.href)}>{next.label}</ButtonLink>
-      </section>
-      <div className={styles.cards}>
-        <DashboardStatCard
-          kind="connectedServices"
-          title="연결된 서비스"
-          metric={board.connectedServices}
-          footer={
-            <p className={styles.muted}>
-              정상 연결 {board.connectedServices}개 · 전체 {board.services}개
-            </p>
-          }
-        />
-        <DashboardStatCard
-          kind="evidence"
-          title="심사 근거"
-          metric={board.evidence}
-          footer={<p className={styles.muted}>최근 분석에 사용된 자료</p>}
-        />
-        <DashboardStatCard
-          kind="inFlightReviews"
-          title="진행 중 심사"
-          metric={board.inFlightReviews}
-          footer={<p className={styles.muted}>완료된 결과 {board.reviews}건</p>}
-          extra={
-            <>
-              <details className={styles.technicalDetails}>
-                <summary>결과 출처 자세히 보기</summary>
-                <p className={styles.muted}>
-                  출처 미기록 {board.resultSummary.unknownSource} · Mock/Fixture {board.resultSummary.nonReal} ·
-                  실모델(미검증) {board.resultSummary.realUnverified} · 검증된 실모델{' '}
-                  {board.resultSummary.aggregatable}
-                </p>
-              </details>
-              {board.resultSummary.withWarnings > 0 ? (
-                <p className={styles.muted}>⚠ 확인이 필요한 결과 {board.resultSummary.withWarnings}건</p>
-              ) : null}
-            </>
-          }
-        />
-        <DashboardStatCard
-          kind="openImprovements"
-          title="개선 작업"
-          metric={board.openImprovements}
-          footer={<p className={styles.muted}>진행 중 {board.activeImprovements}건</p>}
-          extra={
-            <details className={styles.technicalDetails}>
-              <summary>출처 자세히 보기</summary>
-              <p className={styles.muted}>
-                실모델(미검증) {board.improvementSources.realUnverified} · 검증된 실모델{' '}
-                {board.improvementSources.verifiedReal} · Mock/Fixture {board.improvementSources.nonReal} · 출처 미기록{' '}
-                {board.improvementSources.unknownSource}
-                {board.improvementSources.unlinked > 0
-                  ? ` · 연결 확인 불가 ${board.improvementSources.unlinked}`
-                  : ''}
-              </p>
-            </details>
-          }
-        />
-      </div>
-      <section className={styles.panel}>
-        <h2>최근 결과와 활동</h2>
-        {board.activity.length === 0 ? <EmptyState>{displayText(SHELL_EMPTY.audit)}</EmptyState> : (
-          <table className={`${styles.table} ${styles.activityTable}`}>
-            <thead>
-              <tr>
-                <th>시간</th>
-                <th>사용자</th>
-                <th>활동</th>
-                <th>대상</th>
-                <th>상태</th>
-              </tr>
-            </thead>
-            <tbody>
-              {board.activity.map((event) => (
-                <tr key={event.id}>
-                  <td className={styles.nowrapCell}>{formatKstFull(event.timestamp)}</td>
-                  <td className={styles.identifier} title={event.actor}>{compactIdentifier(event.actor)}</td>
-                  <td title={event.action}>{auditActionLabel(event.action)}</td>
-                  <td className={styles.identifier} title={event.resource}>{compactIdentifier(event.resource)}</td>
-                  <td className={styles.nowrapCell}><StatusBadge status={event.status} title={event.status}>{auditActionLabel(event.status)}</StatusBadge></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-    </>
+      <ImprovementCycle view={view} />
+    </div>
   );
 }
 
@@ -516,61 +457,114 @@ function CatalogScopeForm({ actor, view }: { actor: JuryActor; view: JuryConsole
   );
 }
 
-export function ReviewsBody({ view }: { view: JuryConsoleView }) {
+export function ReviewsBody({ view, filter = '', service = '', period = '' }: { view: JuryConsoleView; filter?: string; service?: string; period?: string }) {
   return (
-    <section className={styles.panel}>
+    <div className={styles.dashboardFrame}>
       <PageHeader
         crumbs={[{ label: '홈', href: juryHref('/') }, { label: '결과' }]}
         title="결과"
-        description="결론과 주요 문제, 권장 조치를 먼저 확인하세요."
+        guide="reviews"
+        description="심사 이력입니다. 결론, 요청 상태, 요약을 비교하고 상세 결과로 이동하세요."
         actions={<ButtonLink variant="secondary" icon={Plus} href={juryHref('/evidence')}>새 심사 요청</ButtonLink>}
       />
+      <div className={styles.segTabs} role="tablist" aria-label="결과 범위">
+        <Link role="tab" aria-selected={!filter} className={!filter ? `${styles.segTab} ${styles.segTabActive}` : styles.segTab} href={juryHref('/reviews')}>전체</Link>
+        <Link role="tab" aria-selected={filter === 'attention'} className={filter === 'attention' ? `${styles.segTab} ${styles.segTabActive}` : styles.segTab} href={juryHref('/reviews', { filter: 'attention' })}>확인 필요</Link>
+      </div>
+      <form className={styles.listControls} method="get" action={juryHref('/reviews')}>
+        {filter === 'attention' ? <input type="hidden" name="filter" value="attention" /> : null}
+        <label>
+          <span>서비스</span>
+          <select className={styles.field} name="service" defaultValue={service}>
+            <option value="">전체 서비스</option>
+            {view.connections.map((row) => (
+              <option key={row.id} value={row.id}>{row.displayName}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>기간</span>
+          <select className={styles.field} name="period" defaultValue={period}>
+            <option value="">전체 기간</option>
+            {[...new Map(view.evidence.map((row) => [`${row.periodStart}|${row.periodEnd}`, row])).values()].map((row) => (
+              <option key={`${row.periodStart}|${row.periodEnd}`} value={`${row.periodStart}|${row.periodEnd}`}>{row.periodStart} – {row.periodEnd}</option>
+            ))}
+          </select>
+        </label>
+        <Button variant="secondary" icon={Check} type="submit">적용</Button>
+      </form>
       <RequestStatusSection view={view} />
-      {view.results.length > 0 ? <TranslationHint /> : null}
       {view.results.length === 0 ? <EmptyState action={<ButtonLink variant="primary" icon={Plus} href={juryHref('/evidence')}>심사 요청</ButtonLink>}>{displayText(SHELL_EMPTY.reviews)}</EmptyState> : (
+      <section className={styles.panel}>
         <div className={styles.reviewsTableWrap}>
         <table className={`${styles.table} ${styles.reviewsTable}`}>
           <colgroup>
-            <col style={{ width: 80 }} />
-            <col style={{ width: 112 }} />
-            <col style={{ width: 120 }} />
-            <col style={{ width: 104 }} />
-            <col style={{ width: 136 }} />
-            <col />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: '11%' }} />
+            <col style={{ width: '28%' }} />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: '12%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '21%' }} />
           </colgroup>
           <thead>
             <tr>
               <th>상태</th>
               <th>결론</th>
+              <th>한 줄 결론</th>
+              <th>상세보기</th>
               <th>완료일</th>
               <th>심사 유형</th>
               <th>심사 근거 · 기간</th>
-              <th>한 줄 결론</th>
             </tr>
           </thead>
           <tbody>
-            {view.results.map((row) => {
+            {view.results.filter((row) => {
+              const request = view.requests.find((item) => item.id === row.reviewRequestId) ?? null;
+              const evidenceId = request?.evidenceId ?? null;
+              const evidenceRow = evidenceId ? view.evidence.find((item) => item.id === evidenceId) ?? null : null;
+              return reviewMatchesSelection({
+                connectionId: evidenceRow?.connectionId ?? null,
+                periodStart: evidenceRow?.periodStart ?? null,
+                periodEnd: evidenceRow?.periodEnd ?? null,
+                needsAttention: filter === 'attention' && displayNeedsAttention(displayModelForCatalogRow(row, request, view.evidence).flags),
+              }, { attention: filter === 'attention', serviceId: service, period });
+            }).map((row) => {
               const request = view.requests.find((item) => item.id === row.reviewRequestId) ?? null;
               const statusLabel = request?.status ? userLabel(request.status) : displayText(SHELL_UNAVAILABLE);
               const display = displayModelForCatalogRow(row, request, view.evidence);
               const decisionLabel = display.decision.withheld ? display.decision.label : userLabel(row.expectedDecision);
-              const warnings = display.flags.filter((flag) => flag !== 'UNKNOWN_SOURCE' && flag !== 'NON_REAL_SOURCE');
               const detailHref = juryHref(`/reviews/${row.id}`);
               const evidenceId = request?.evidenceId ?? null;
               const summary = row.finalSurface.statusSummary;
               const evidenceRow = evidenceId ? view.evidence.find((item) => item.id === evidenceId) ?? null : null;
-              const conclusion = display.decision.withheld ? decisionLabel : `${decisionLabel} · ${DECISION_GUIDANCE[row.expectedDecision] ?? "상세에서 결과를 확인하세요."}`;
+              const conclusion = DECISION_GUIDANCE[row.expectedDecision] ?? '상세에서 결과를 확인하세요.';
               return (
                 <tr key={row.id}>
-                  <td title={request?.status}><StatusBadge status={request?.status}>{statusLabel}</StatusBadge></td>
-                  <td title={row.expectedDecision}>
+                  <td data-label="상태" title={request?.status}><StatusBadge status={request?.status}>{statusLabel}</StatusBadge></td>
+                  <td data-label="결론" title={row.expectedDecision}>
                     <Link className={styles.inline} href={detailHref}><StatusBadge>{decisionLabel}</StatusBadge></Link>
                     <StatusBadge status={display.source.value} title={display.source.value}>{display.source.label}</StatusBadge>
-                    {warnings.length > 0 ? <span className={styles.muted} title={warnings.map((flag) => DISPLAY_FLAG_LABELS[flag]).join('\n')}> ⚠ {warnings.length}</span> : null}
                   </td>
-                  <td title={formatKstFull(row.completedAt)}>{formatKstShort(row.completedAt)}</td>
-                  <td title={request?.reviewType}>{request?.reviewType ? userLabel(request.reviewType) : displayText(SHELL_UNAVAILABLE)}</td>
-                  <td>
+                  <td data-label="한 줄 결론">
+                    <span className={styles.summaryPreview}>{conclusion}</span>
+                  </td>
+                  <td data-label="상세보기">
+                    <div className={styles.reviewEntry}>
+                      <ReviewSummaryDialog
+                        summary={summary}
+                        decisionLabel={decisionLabel}
+                        statusLabel={statusLabel}
+                        completedAtFull={formatKstFull(row.completedAt)}
+                        evidenceId={evidenceId}
+                        detailHref={detailHref}
+                      />
+                      <Link className={styles.reviewReportLink} href={juryHref(`/reviews/${row.id}/report`)}>리포트</Link>
+                    </div>
+                  </td>
+                  <td data-label="완료일" title={formatKstFull(row.completedAt)}>{formatKstShort(row.completedAt)}</td>
+                  <td data-label="심사 유형" title={request?.reviewType}>{request?.reviewType ? userLabel(request.reviewType) : displayText(SHELL_UNAVAILABLE)}</td>
+                  <td data-label="심사 근거 · 기간">
                     {evidenceRow ? (
                       <span>
                         <span className={styles.ellipsisText} title={evidenceRow.purpose}>{evidenceRow.purpose}</span>
@@ -585,27 +579,15 @@ export function ReviewsBody({ view }: { view: JuryConsoleView }) {
                       </span>
                     ) : displayText(SHELL_UNAVAILABLE)}
                   </td>
-                  <td>
-                    <span className={styles.summaryCell}>
-                      <span className={styles.summaryPreview} title={summary}>{conclusion}</span>
-                      <ReviewSummaryDialog
-                        summary={summary}
-                        decisionLabel={decisionLabel}
-                        statusLabel={statusLabel}
-                        completedAtFull={formatKstFull(row.completedAt)}
-                        evidenceId={evidenceId}
-                        detailHref={detailHref}
-                      />
-                    </span>
-                  </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
         </div>
+      </section>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -622,51 +604,69 @@ export function ReviewDetailBody({ screen, noted }: { screen: ReviewConsoleScree
     : screen.canHandoff && screen.improvementTask ? 'handoff'
     : 'none';
   const fallbackAction = noActionAllowed ? '추가 조치가 필요하지 않아요.' : '권장 조치 기록 없음';
+  const differenceCount = screen.opinionDifferences?.length ?? 0;
+  const disputeCount = screen.disputedPoints?.length ?? 0;
+  const revisedCount = screen.memberOpinions?.filter((member) => member.revised === true).length ?? 0;
+  const sceneId = selectCommitteeScene({
+    opinionDifferenceCount: screen.opinionDifferences?.length ?? 0,
+    disputedPointCount: screen.disputedPoints?.length ?? 0,
+    revisedMemberCount: screen.memberOpinions?.filter((member) => member.revised === true).length ?? 0,
+    missingEvidenceCount: display?.missingEvidenceCount ?? null,
+    partialClaimCount: display?.claims.counts?.partial ?? null,
+    unverifiedClaimCount: display?.claims.counts?.unverified ?? null,
+    problemCount: display?.problems.count ?? null,
+    uncheckedCount: display?.scope.uncheckedCount ?? null,
+    scopeMetricCount: display?.scope.metricCount ?? null,
+    memberCount: screen.memberOpinions ? screen.memberOpinions.length : null,
+    conflictDetected: display?.committee.conflictDetected ?? null,
+    partialConfirmation: display?.flags.includes('PARTIAL_CONFIRMATION') ?? false,
+    status: screen.status,
+  });
   return (
     <>
-      <section className={styles.panel}>
-        <p className={styles.eyebrow}>현재 메뉴 · 결과 · 요약</p>
-        <h2 className={styles.pageTitle}>심사 결과</h2>
-        <div className={styles.resultHighlight}>
-          <span className={styles.label}>결론</span>
-          <strong><StatusBadge>{display?.decision.withheld ? display.decision.label : userLabel(screen.decision)}</StatusBadge></strong>
-          {display ? <StatusBadge status={display.source.value} title={display.source.value}>{display.source.label}</StatusBadge> : null}
-          <p>왜: {screen.decisionMeaning}</p>
-          {display && display.flags.length > 0 ? (
-            <ul className={styles.muted}>
-              {display.flags.map((flag) => <li key={flag}>⚠ {DISPLAY_FLAG_LABELS[flag]}</li>)}
-            </ul>
-          ) : null}
-          <p className={styles.muted}>{DECISION_GUIDANCE[screen.decision] ?? ''}</p>
-        </div>
-        <ConfidenceLine screen={screen} />
-        {screen.requestInput ? (
-          <p className={styles.muted}>
-            {screen.requestInput.reviewType === 'CLAIM_VALIDATION' ? '주장 검증' : '전체 심사'} · 검증한 주장: {screen.requestInput.claim ?? '주장 입력 없음'}
-          </p>
+      <CommitteeBanner sceneId={sceneId} quote={screen.opinionDifferences?.[0] ?? screen.disputedPoints?.[0] ?? null} />
+      <ReviewReportHero screen={screen} />
+      <ReviewMemberStrip screen={screen} />
+      <section id="debate-core" className={styles.panel}>
+        <h2>토론 핵심</h2>
+        <ul className={styles.debateCounts}>
+          <li>의견 차이 {differenceCount}건</li>
+          <li>주요 쟁점 {disputeCount}건</li>
+          {revisedCount > 0 ? <li>토론 후 의견을 고친 위원 {revisedCount}명</li> : null}
+        </ul>
+        {differenceCount + disputeCount === 0 ? (
+          <p className={`${styles.muted} ${styles.reportEmpty}`}>저장된 토론 요약이 없습니다. 토론을 하지 않았다는 뜻은 아니에요.</p>
         ) : null}
-        <p className={styles.resultSummary} lang={screen.summary ? 'en' : undefined}>{screen.summary || '요약이 없어요.'}</p>
-        <TranslationHint />
-        {screen.humanDecision ? <p className={styles.muted}>사용자 확인: {userLabel(screen.humanDecision)}</p> : null}
-        <details className={styles.technicalDetails}>
-          <summary>기술 정보 보기</summary>
-          <div className={styles.row}><span className={styles.label}>심사 ID</span><span>{screen.reviewId}</span></div>
-          <div className={styles.row}><span className={styles.label}>상태</span><span>{userLabel(screen.status)}</span></div>
-          <div className={styles.row}><span className={styles.label}>완료일</span><span>{formatKstFull(screen.completedAt)}</span></div>
-        </details>
+        <p><Link className={styles.inline} href={reviewTabHref(screen.reviewId, 'members')}>상세 토론 보기</Link></p>
       </section>
-      <ResultComparison screen={screen} />
-      <ImprovementProposalsPanel screen={screen} />
+      <ImprovementProposalsPanel screen={screen} part="findings" />
+      <ImprovementProposalsPanel screen={screen} part="proposals" />
+      {screen.memberOpinions && screen.memberOpinions.length > 0 ? (
+        <section className={styles.panel}>
+          <DomainOpinionBlock screen={screen} />
+          <h2>위원별 의견</h2>
+          <div className={styles.memberCardList}>
+            {screen.memberOpinions.map((member) => <MemberOpinionCard key={member.memberId} member={member} />)}
+          </div>
+        </section>
+      ) : null}
       <section className={styles.panel}>
         <div className={styles.actionPanel}>
           <div>
             <h2>권장 조치</h2>
             {screen.expectedUserEffect || screen.risk ? <StatusBadge>AI 추정</StatusBadge> : null}
-            <p lang={screen.expectedUserEffect || screen.risk ? 'en' : undefined}>{screen.expectedUserEffect || screen.risk || fallbackAction}</p>
+            <p>{fallbackAction}</p>
+            {screen.expectedUserEffect || screen.risk ? (
+              <details className={styles.technicalDetails}>
+                <summary>원문 보기</summary>
+                {screen.expectedUserEffect ? <p lang="en">{screen.expectedUserEffect}</p> : null}
+                {screen.risk ? <p lang="en">{screen.risk}</p> : null}
+              </details>
+            ) : null}
           </div>
           {screen.humanChoices.length > 0 ? <StatusBadge>확인 필요</StatusBadge> : null}
         </div>
-        <p className={styles.muted}>위험도: <span lang={screen.risk ? 'en' : undefined}>{screen.risk ? userLabel(screen.risk) : '기록 없음'}</span></p>
+        <p className={styles.muted}>위험도: {screen.risk ? '원문 보기에 적혀 있어요.' : '기록 없음'}</p>
       </section>
       <section className={styles.panel}>
         <h2>근거 요약</h2>
@@ -678,22 +678,22 @@ export function ReviewDetailBody({ screen, noted }: { screen: ReviewConsoleScree
           <span className={styles.label}>검증 상태</span>
           <span>{missing === null ? '부족한 근거 집계 불가' : `부족한 근거 ${missing}개`} · <Link className={styles.inline} href={reviewTabHref(screen.reviewId, 'evidence')}>부족한 근거 보기</Link></span>
         </div>
+        <p className={styles.muted}>미검사 지표는 아직 측정하지 않은 항목이에요. 근거 강도는 이미 확인한 자료가 충분한지를 말해요. 둘은 다른 기준이라, 미검사가 있으면 심사 근거 탭의 미검사 목록을 먼저 보세요.</p>
         <div className={styles.row}>
           <span className={styles.label}>위원 의견</span>
           <span><Link className={styles.inline} href={reviewTabHref(screen.reviewId, 'members')}>위원 의견 탭에서 보기</Link></span>
         </div>
       </section>
-      <section className={styles.panel}>
+      <section className={styles.panel} id="next-action">
         <h2>다음 행동</h2>
         {noted && screen.humanDecision ? <p className={styles.muted}>선택을 저장했어요.</p> : null}
         {screen.humanDecision ? <p>선택 완료</p> : null}
         {screen.humanChoices.length > 0 ? (
-          <form action={acknowledgeHumanReview}>
-            <input type="hidden" name="reviewId" value={screen.reviewId} />
-            {screen.humanChoices.map((choice, index) => (
-              <Button variant={primaryNext === 'choice' && index === 0 ? 'primary' : 'secondary'} key={choice.code} name="action" value={choice.code} type="submit">{choice.label}</Button>
-            ))}
-          </form>
+          <HumanChoiceForm
+            reviewId={screen.reviewId}
+            primaryFirst={primaryNext === 'choice'}
+            choices={screen.humanChoices}
+          />
         ) : null}
         {!screen.humanDecision && screen.humanChoices.length === 0 ? (
           <p className={styles.muted}>다음 행동 선택: 현재 역할에는 이 변경 권한이 없어요.</p>
@@ -708,6 +708,8 @@ export function ReviewDetailBody({ screen, noted }: { screen: ReviewConsoleScree
             <Button variant={primaryNext === 'improvement' ? 'primary' : 'secondary'} icon={Plus} type="submit">개선 작업 만들기</Button>
           </form>
         ) : null}
+        <p><Link className={styles.inline} href={juryHref('/improvements')}>개선안 확인</Link></p>
+        {screen.improvementTask ? <p><Link className={styles.inline} href={juryHref(`/improvements/${screen.improvementTask.id}`)}>이 심사의 개선 작업</Link></p> : null}
         {screen.agentExecution ? (
           <>
             <p>에이전트 작업</p>
@@ -737,6 +739,37 @@ export function ReviewDetailBody({ screen, noted }: { screen: ReviewConsoleScree
           </form>
         ) : null}
       </section>
+      <section className={styles.panel}>
+        <h2>주요 검토 관점</h2>
+        {display && display.flags.length > 0 ? (
+          <ul>{display.flags.map((flag) => <li key={flag}>{DISPLAY_FLAG_LABELS[flag]}</li>)}</ul>
+        ) : <p className={styles.muted}>저장된 검토 관점이 없어요.</p>}
+        <ConfidenceLine screen={screen} />
+      </section>
+      <section className={styles.panel}>
+        <p className={styles.eyebrow}>현재 메뉴 · 결과 · 요약</p>
+        <h2 className={styles.pageTitle}>심사 결과</h2>
+        <p>왜: {screen.decisionMeaning}</p>
+        {screen.requestInput ? (
+          <p className={styles.muted}>
+            {screen.requestInput.reviewType === 'CLAIM_VALIDATION' ? '주장 검증' : '전체 심사'} · 검증한 주장: {screen.requestInput.claim ?? '주장 입력 없음'}
+          </p>
+        ) : null}
+        {screen.summary ? (
+          <details className={styles.technicalDetails}>
+            <summary>원문 보기</summary>
+            <p lang="en">{screen.summary}</p>
+          </details>
+        ) : <p className={styles.muted}>요약이 없어요.</p>}
+        {screen.humanDecision ? <p className={styles.muted}>사용자 확인: {userLabel(screen.humanDecision)}</p> : null}
+        <details className={styles.technicalDetails}>
+          <summary>기술 정보 보기</summary>
+          <div className={styles.row}><span className={styles.label}>심사 ID</span><span>{screen.reviewId}</span></div>
+          <div className={styles.row}><span className={styles.label}>상태</span><span>{userLabel(screen.status)}</span></div>
+          <div className={styles.row}><span className={styles.label}>완료일</span><span>{formatKstFull(screen.completedAt)}</span></div>
+        </details>
+      </section>
+      <ResultComparison screen={screen} />
     </>
   );
 }
@@ -854,31 +887,41 @@ export function EvidenceBody({ actor, view, query = { q: '', filter: '', page: 1
   });
   const evidence = evidencePage.items;
   return (
-    <section className={styles.panel}>
+    <div className={styles.dashboardFrame}>
       <PageHeader
         crumbs={[{ label: '홈', href: juryHref('/') }, { label: '심사 요청' }]}
         title="심사 요청"
-        description="한 화면에서 심사 근거를 입력하고, 아래 목록에서 심사를 요청하세요."
+        guide="evidence"
+        description="서비스 화면에서 화면 심사를 먼저 진행하고, 끝난 결과로 위원 심사를 요청하세요."
       />
-      <p className={styles.helperText}>
-        <span className={styles.requiredMark}>필수</span> 항목은 반드시 입력해야 하고, <span className={styles.optionalMark}>선택</span> 항목은 비워 둘 수 있어요. 승인된 서비스와 심사 근거만 표시돼요.
-      </p>
+      <div className={styles.nextAction}>
+        <ButtonLink variant="primary" icon={Play} href={juryHref('/services')}>서비스에서 화면 심사하기</ButtonLink>
+      </div>
       {form.visible ? (
         form.scopes.length === 0 ? (
           <div className={styles.nextAction}>
             <p className={styles.muted}>지금은 입력할 수 있는 분석 항목이 없어요. 서비스 화면에서 “이 결과로 위원 심사하기”로 바로 심사할 수 있어요.</p>
-            <ButtonLink variant="primary" icon={Play} href={juryHref('/services')}>서비스에서 새로 심사하기</ButtonLink>
           </div>
         ) : (
-          form.scopes.map((scope) => (
-            <form action={submitTenantEvidenceIntake} key={scope.scopeId}>
+          <details className={styles.technicalDetails}>
+            <summary>지표로 심사 근거 입력</summary>
+            <p className={styles.helperText}>
+              <span className={styles.requiredMark}>필수</span> 항목은 반드시 입력해야 하고, <span className={styles.optionalMark}>선택</span> 항목은 비워 둘 수 있어요. 승인된 서비스와 심사 근거만 표시돼요.
+            </p>
+            {form.scopes.map((scope) => (
+            <form className={styles.intakeForm} action={submitTenantEvidenceIntake} key={scope.scopeId}>
               <h3>심사 근거 입력</h3>
               <p className={`${styles.muted} ${styles.selectedService}`}>선택한 서비스: {scope.label}</p>
               <input type="hidden" name="connectionId" value={scope.connectionId} />
               <input type="hidden" name="scopeId" value={scope.scopeId} />
+              <p className={styles.intakePosition}>1 기간 · 2 지표 · 3 제출</p>
               {/* RM-09 (I-004): one evidence can carry several metrics and an explicit period. */}
+              <details className={styles.technicalDetails}>
+                <summary>1. 기간</summary>
+              <div className={styles.intakeCard}>
               <fieldset>
                 <legend>분석 기간<span className={styles.requiredMark}>필수</span></legend>
+                <div className={styles.periodRow}>
                 <label>
                   시작일
                   <input className={styles.field} type="date" name="periodStart" defaultValue={intakePeriod.start} max={intakePeriod.today} required />
@@ -887,50 +930,65 @@ export function EvidenceBody({ actor, view, query = { q: '', filter: '', page: 1
                   종료일
                   <input className={styles.field} type="date" name="periodEnd" defaultValue={intakePeriod.end} max={intakePeriod.today} required />
                 </label>
-                <p className={styles.muted}>Asia/Seoul 기준 · 최대 92일 · 기본값은 어제까지 7일</p>
+                </div>
+                <p className={styles.muted}>한국 시간 기준 · 최대 92일 · 기본값은 어제까지 7일</p>
               </fieldset>
+              </div>
+              </details>
+              <DesktopOpen>
+              <details className={styles.technicalDetails}>
+                <summary>2. 지표</summary>
+              <div className={styles.intakeCard}>
               <fieldset>
                 <legend>분석 항목<span className={styles.requiredMark}>1개 이상</span></legend>
-                <p className={styles.muted}>입력하지 않을 항목은 「포함 안 함」으로 두세요. 포함하지 않은 항목은 미검사로 표시되며 문제 없음으로 보지 않아요.</p>
+                <p className={styles.muted}>포함할 항목만 오른쪽 상태를 고르세요. 포함 안 함이면 숫자를 넣지 않습니다.</p>
+                <p className={styles.muted}>사용 가능이면 그 기간에 센 개수를 숫자로 넣습니다. 빈칸은 0이 아니고, 정말 0이면 0을 입력합니다.</p>
+                <div className={styles.metricHead}>
+                  <span>항목</span>
+                  <span>측정값</span>
+                  <span>상태</span>
+                </div>
                 {scope.metrics.map((metric, index) => (
-                  <div className={`${styles.row} ${styles.metricRow}`} key={metric}>
-                    <input type="hidden" name="metricName" value={metric} />
-                    <span className={styles.label}>{metric}</span>
-                    <select className={styles.field} name={`availability:${metric}`} defaultValue={index === 0 ? 'AVAILABLE' : ''} aria-label={`${metric} 자료 상태`}>
-                      <option value="">포함 안 함</option>
-                      {INTAKE_AVAILABILITY.map((availability) => (
-                        <option key={availability} value={availability}>{userLabel(availability)}</option>
-                      ))}
-                    </select>
-                    <input
-                      className={styles.field}
-                      name={`value:${metric}`}
-                      inputMode="decimal"
-                      pattern="-?[0-9]+(\.[0-9]+)?"
-                      title="숫자만 입력하세요. 예: 120 또는 12.5"
-                      placeholder="측정값 (선택)"
-                      aria-label={`${metric} 측정값`}
-                    />
-                  </div>
+                  <MetricIntakeRow key={metric} metric={metric} label={metricLabel(metric)} defaultAvailability={index === 0 ? 'AVAILABLE' : ''} />
                 ))}
               </fieldset>
-              <button className={buttonClass('primary', 'lg', styles.intakeSubmit)} type="submit">심사 근거 만들기</button>
+              </div>
+              </details>
+              </DesktopOpen>
+              <DesktopOpen>
+              <details className={styles.technicalDetails}>
+                <summary>3. 제출 확인</summary>
+              <div className={`${styles.intakeCard} ${styles.intakeActions}`}>
+              <p className={styles.muted}>제출 전에 기간과 포함한 항목 수를 한 번 더 확인합니다.</p>
+              <IntakeConfirmButton />
+              </div>
+              </details>
+              </DesktopOpen>
             </form>
-          ))
+          ))}
+          </details>
         )
       ) : (
-        <p className={styles.muted}>Evidence 입력: 현재 역할에는 이 변경 권한이 없어요.</p>
+        <p className={styles.muted}>심사 근거 입력: 현재 역할에는 이 변경 권한이 없어요.</p>
       )}
       {allEvidence.length > 0 ? <ListControls path="/evidence" query={query} filterLabel="서비스" filterOptions={serviceFilter.options} labelOf={serviceFilter.labelOf} total={evidencePage.total} page={evidencePage.page} pages={evidencePage.pages} /> : null}
       {allEvidence.length === 0 ? (
         <>
           <EmptyState>{displayText(SHELL_EMPTY.evidence)}</EmptyState>
-          {!form.visible ? <p><ButtonLink variant="primary" icon={Play} href={juryHref('/services')}>서비스에서 새로 심사하기</ButtonLink></p> : null}
         </>
       ) : evidence.length === 0 ? <p className={styles.muted}>조건에 맞는 자료 없음</p> : null}
       {evidence.length > 0 ? (
+      <EvidenceList extraCount={Math.max(0, evidence.length - 5)}>
       <div className={styles.tableScroll}>
-      <table className={styles.table}>
+      <table className={`${styles.table} ${styles.evidenceTable}`}>
+        <colgroup>
+          <col style={{ width: 140 }} />
+          <col style={{ width: 200 }} />
+          <col style={{ width: 160 }} />
+          <col style={{ width: 72 }} />
+          <col style={{ width: 180 }} />
+          <col style={{ width: 208 }} />
+        </colgroup>
         <thead>
           <tr>
             <th>서비스</th>
@@ -942,7 +1000,7 @@ export function EvidenceBody({ actor, view, query = { q: '', filter: '', page: 1
           </tr>
         </thead>
         <tbody>
-      {evidence.map((row) => {
+      {evidence.map((row, index) => {
         const stored = view.evidence.find((item) => item.id === row.id);
         // I-029: connected-collection evidence is reviewed from its service page (FULL_REVIEW only).
         const servicePageHref = stored ? juryHref(`/services/${stored.connectionId}`) : null;
@@ -950,7 +1008,7 @@ export function EvidenceBody({ actor, view, query = { q: '', filter: '', page: 1
         const reviewState = evidenceReviewStatus(view, row.id, Date.now());
         const service = evidenceServiceInfo(view, stored?.connectionId);
         return (
-        <tr key={row.id}>
+        <tr key={row.id} className={index >= 5 ? styles.evidenceExtra : undefined}>
           <td>
             {service ? (
               <>
@@ -993,21 +1051,18 @@ export function EvidenceBody({ actor, view, query = { q: '', filter: '', page: 1
           ) : canShowWrite(actor, 'review.start') ? (
             // I-029: only declared-intake evidence can be reviewed from this card (runTenantReview scope check).
             evidenceReviewPath(row) === 'TENANT_INTAKE' ? (
-              <form action={submitTenantReview}>
+              <form action={submitTenantReview} data-next-action="intake">
                 <input type="hidden" name="evidenceId" value={row.id} />
                 <ReviewRequestFields />
                 <ReviewSubmitButton label="심사 요청하기" disabledReason={reviewState.inFlight ? '이 자료로 실행 중인 심사가 있어요. 끝난 뒤 새로고침하면 결과를 볼 수 있어요.' : null} />
               </form>
             ) : (
-              <p className={styles.muted}>
-                {CONNECTED_EVIDENCE_REVIEW_NOTICE}
+              <>
+                <p className={styles.muted}>{CONNECTED_EVIDENCE_REVIEW_NOTICE}</p>
                 {servicePageHref ? (
-                  <>
-                    {' '}
-                    <Link className={styles.inline} href={servicePageHref}>서비스 화면으로 이동</Link>
-                  </>
+                  <ButtonLink variant="secondary" href={servicePageHref} data-next-action="service">서비스 화면에서 이어서 심사</ButtonLink>
                 ) : null}
-              </p>
+              </>
             )
           ) : null}
           {reviewState.open ? (
@@ -1028,8 +1083,9 @@ export function EvidenceBody({ actor, view, query = { q: '', filter: '', page: 1
         </tbody>
       </table>
       </div>
+      </EvidenceList>
       ) : null}
-    </section>
+    </div>
   );
 }
 
@@ -1072,12 +1128,13 @@ export function ImprovementsBody({
   const canReview = canShowWrite(actor, 'review.start');
   const agentTasks = new Set(view.agentTaskIds ?? []);
   return (
-    <section className={styles.panel}>
+    <div className={styles.dashboardFrame}>
       <PageHeader
         crumbs={[{ label: '홈', href: juryHref('/') }, { label: '개선' }]}
         title="개선"
-        description="심사 결과에서 나온 개선 작업과 진행 상태를 확인하세요."
+        guide="improvements"
       />
+      <section className={styles.panel}>
       {rows.length === 0 ? <EmptyState action={<ButtonLink variant="primary" icon={FileText} href={juryHref('/reviews')}>결과 보기</ButtonLink>}>{displayText(SHELL_EMPTY.improvements)}</EmptyState> : (
         <table className={styles.table}>
           <thead>
@@ -1092,12 +1149,22 @@ export function ImprovementsBody({
           <tbody>
             {rows.map((task) => (
               <tr key={task.id}>
-                <td><Link className={styles.inline} href={juryHref(`/improvements/${task.id}`)}><span className={styles.ellipsisText} title={task.diagnosis}>{task.diagnosis}</span></Link></td>
+                <td data-label="문제">
+                  <Link className={`${styles.inline} ${styles.wrapText}`} href={juryHref(`/improvements/${task.id}`)}>{task.diagnosis}</Link>
+                  {task.status.startsWith('STOPPED') || task.status === 'GATED' ? (
+                    <p>막힌 이유: {userLabel(task.status)}. 다음 행동: 상세에서 이어서 확인하세요.</p>
+                  ) : null}
+                </td>
                 <td>{improvementPriorityLabel(task.taskType)}</td>
-                <td><StatusBadge status={task.status} title={task.status}>{userLabel(task.status)}</StatusBadge></td>
+                <td><StatusBadge status={task.status}>{improvementFlowLabel(task.status)}</StatusBadge></td>
                 <td className={styles.nowrapCell}>{task.agentFinishedAt ?? task.createdAt ? formatKstShort((task.agentFinishedAt ?? task.createdAt) as string) : displayText(SHELL_UNAVAILABLE)}</td>
                 <td>
-                <Link className={styles.inline} href={juryHref(`/improvements/${task.id}`)}>추적 보기</Link>
+                <Link className={styles.inline} href={juryHref(`/improvements/${task.id}`)}>상세</Link>
+                <details className={styles.technicalDetails}>
+                <summary>기술 정보</summary>
+                <p>{task.status}</p>
+                <p className={styles.identifier}>{task.id}</p>
+                </details>
                 <details className={styles.technicalDetails}>
                 <summary>세부 정보·작업</summary>
                 <div className={styles.row}><span className={styles.label}>작업 유형</span><span title={task.taskType ?? undefined}>{task.taskType ? userLabel(task.taskType) : displayText(SHELL_UNAVAILABLE)}</span></div>
@@ -1173,21 +1240,101 @@ export function ImprovementsBody({
         </table>
       )}
       <WriteControl actor={actor} action="improvement.write" label="개선 Task 작성" returnTo={juryHref('/improvements')} resourceId={view.tasks[0]?.id} disabledHint={<>아직 저장 기능이 없어요. <Link className={styles.inline} href={juryHref('/reviews')}>결과</Link>에서 심사 상세를 열어 「개선 작업 만들기」를 사용하세요.</>} />
-    </section>
+      </section>
+    </div>
   );
 }
 
-export function ImprovementTraceBody({ trace }: { trace: ImprovementTrace }) {
+const TECHNICAL_TRACE_LABELS = new Set(['id', 'taskId', 'path', 'file', 'filePath', 'workspace', 'code']);
+
+function isTechnicalValue(value: string): boolean {
+  const text = value.trim();
+  if (text.length >= 24 && /^[A-Za-z0-9_-]+$/.test(text)) return true;
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(text)) return true;
+  if (/[/\\]/.test(text) && /\.[A-Za-z0-9]{1,12}$/.test(text)) return true;
+  return false;
+}
+
+function TraceValue({ label, value }: { label: string; value: string }) {
+  if (TECHNICAL_TRACE_LABELS.has(label) || isTechnicalValue(value)) {
+    return (
+      <details className={styles.technicalDetails}>
+        <summary>기술 정보</summary>
+        <span className={styles.identifier}>{value}</span>
+      </details>
+    );
+  }
+  return <span>{displayText(value)}</span>;
+}
+
+export function ImprovementTraceBody({
+  trace,
+  workNote = null,
+  canRecordWork = false,
+  saved = false,
+  noteStoreReady = true,
+}: {
+  trace: ImprovementTrace;
+  workNote?: ImprovementWorkNote | null;
+  canRecordWork?: boolean;
+  saved?: boolean;
+  noteStoreReady?: boolean;
+}) {
   const screen = projectImprovementTrace(trace);
   const lineage = projectTraceLineage(trace);
   return (
     <>
       <section className={styles.panel}>
+        <h2>지금 상태</h2>
+        <p>{trace.improvementTask ? improvementFlowLabel(trace.improvementTask.status) : displayText(trace.outcome)}</p>
+        {trace.outcome.startsWith('STOPPED_') ? (
+          <p><Link className={styles.inline} href={juryHref('/improvements')}>개선 목록에서 작업 이어가기</Link></p>
+        ) : null}
+        {trace.rootReviewResult ? <p><Link className={styles.inline} href={reviewTabHref(trace.rootReviewResult.id, 'history')}>이전 결과와 비교</Link></p> : null}
+      </section>
+      <section className={styles.panel}>
+        <h2>작업 기록</h2>
+        <p>AI가 제안한 우선순위: {improvementPriorityLabel(trace.improvementTask?.taskType ?? null)}</p>
+        <p>내가 정한 우선순위: {userPriorityLabel(workNote?.priority)}</p>
+        {saved ? <p>작업 기록을 저장했어요. AI 제안과는 따로 보관돼요.</p> : null}
+        <p>{workNote?.changeNote ? `실제 변경: ${workNote.changeNote}` : '실제 변경 기록 없음'}</p>
+        {workNote?.completedOn ? <p>완료일: {workNote.completedOn}</p> : null}
+        {workNote?.referenceUrl ? <p>참고 주소: {workNote.referenceUrl}</p> : null}
+        {workNote?.memo ? <p>메모: {workNote.memo}</p> : null}
+        {!noteStoreReady ? <p className={styles.muted}>저장 칸이 아직 준비되지 않았어요.</p> : canRecordWork && trace.improvementTask ? (
+          <form action={saveImprovementWorkNote}>
+            <input type="hidden" name="taskId" value={trace.improvementTask.id} />
+            <label>내가 정한 우선순위
+              <select className={styles.field} name="priority" defaultValue={workNote?.priority ?? ''}>
+                <option value="">기록 없음</option>
+                <option value="URGENT">긴급</option>
+                <option value="HIGH">높음</option>
+                <option value="NORMAL">보통</option>
+                <option value="LOW">낮음</option>
+              </select>
+            </label>
+            <label>실제 변경한 내용
+              <textarea className={styles.field} name="changeNote" defaultValue={workNote?.changeNote ?? ''} maxLength={2000} />
+            </label>
+            <label>완료일
+              <input className={styles.field} type="date" name="completedOn" defaultValue={workNote?.completedOn ?? ''} />
+            </label>
+            <label>참고 주소
+              <input className={styles.field} name="referenceUrl" defaultValue={workNote?.referenceUrl ?? ''} />
+            </label>
+            <label>메모
+              <textarea className={styles.field} name="memo" defaultValue={workNote?.memo ?? ''} maxLength={2000} />
+            </label>
+            <Button variant="secondary" icon={Check} type="submit">작업 기록 저장</Button>
+          </form>
+        ) : <p className={styles.muted}>이 역할에는 작업 기록을 저장할 권한이 없어요.</p>}
+      </section>
+      <section className={styles.panel}>
         <h2>진행 경로</h2>
         {lineage.map((step) => (
           <div className={styles.row} key={step.label}>
-            <span className={styles.label} title={step.label}>{traceLabel(step.label)}</span>
-            <span title={step.value}>{displayText(step.value)}</span>
+            <span className={styles.label}>{traceLabel(step.label)}</span>
+            <TraceValue label={step.label} value={step.value} />
           </div>
         ))}
       </section>
@@ -1195,8 +1342,8 @@ export function ImprovementTraceBody({ trace }: { trace: ImprovementTrace }) {
         <h2>개선 작업</h2>
         {screen.summary.map((line) => (
           <div className={styles.row} key={line.label}>
-            <span className={styles.label} title={line.label}>{traceLabel(line.label)}</span>
-            <span title={line.value}>{displayText(line.value)}</span>
+            <span className={styles.label}>{traceLabel(line.label)}</span>
+            <TraceValue label={line.label} value={line.value} />
           </div>
         ))}
       </section>
@@ -1212,12 +1359,12 @@ export function ImprovementTraceBody({ trace }: { trace: ImprovementTrace }) {
         <div className={styles.timeline}>
           {screen.timeline.map((item) => (
             <article key={item.key}>
-              <h3 title={item.title}>{traceLabel(item.title)}</h3>
-              <p><StatusBadge status={item.status} title={item.status}>{userLabel(item.status)}</StatusBadge></p>
+              <h3>{traceLabel(item.title)}</h3>
+              <p><StatusBadge status={item.status}>{userLabel(item.status)}</StatusBadge></p>
               {item.lines.map((line) => (
                 <div className={styles.row} key={`${item.key}-${line.label}`}>
-                  <span className={styles.label} title={line.label}>{traceLabel(line.label)}</span>
-                  <span title={line.value}>{displayText(line.value)}</span>
+                  <span className={styles.label}>{traceLabel(line.label)}</span>
+                  <TraceValue label={line.label} value={line.value} />
                 </div>
               ))}
             </article>
@@ -1275,14 +1422,15 @@ export function AutomationBody({
       <p className={styles.muted}>저장된 자동 반복 한도를 보여 줘요. 이 화면은 자동 반복을 켜지 않아요.</p>
       {loop ? (
         <>
+          <p>{automationStatusSentence({ enabled: loop.enabled, stopReason: loop.stopReason })}</p>
           <div className={styles.row}><span className={styles.label}>사용 여부</span><span>{loop.enabled ? '켜짐' : '꺼짐'}</span></div>
           <div className={styles.row}><span className={styles.label}>실행 방식</span><span title={loop.mode}>{userLabel(loop.mode)}</span></div>
-          <div className={styles.row}><span className={styles.label}>중단 이유</span><span>{loop.stopReason ?? '없음'}</span></div>
+          <div className={styles.row}><span className={styles.label}>중단 이유</span><span title={loop.stopReason ?? undefined}>{loop.stopReason ? userLabel(loop.stopReason) : '없음'}</span></div>
           <p className={styles.muted}>권한이 있는 서비스의 자동 반복만 표시해요.</p>
           {loop.cycles.map((cycle) => (
             <div className={styles.row} key={cycle.id}>
               <span title={cycle.status}>{cycleStatusLabel(cycle.status, loop.enabled)}</span>
-              <span className={styles.muted}>반복 {cycle.iteration}회 · {cycle.blockedReason ?? '중단 이유 없음'}</span>
+              <span className={styles.muted}>반복 {cycle.iteration}회 · {cycle.blockedReason ? userLabel(cycle.blockedReason) : '중단 이유 없음'}</span>
             </div>
           ))}
         </>
@@ -1309,13 +1457,14 @@ export function AutomationBody({
 }
 
 /** RM-15 (I-021): GET form for search / filter + pager. */
-function ListControls({ path, query, filterLabel, filterOptions, labelOf, total, page, pages }: {
+function ListControls({ path, query, filterLabel, filterOptions, labelOf, total, page, pages, extra }: {
   path: string; query: ListQuery; filterLabel?: string; filterOptions?: string[]; labelOf?: (v: string) => string;
-  total: number; page: number; pages: number;
+  total: number; page: number; pages: number; extra?: Readonly<Record<string, string>>;
 }) {
   return (
     <>
       <form className={styles.listControls} method="get" action={juryHref(path)}>
+        {extra ? Object.entries(extra).filter(([, value]) => value).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />) : null}
         <label>검색 <input className={styles.field} type="search" name="q" defaultValue={query.q} /></label>
         {filterOptions && filterOptions.length > 0 ? (
           <label>{filterLabel ?? '구분'}
@@ -1332,34 +1481,80 @@ function ListControls({ path, query, filterLabel, filterOptions, labelOf, total,
   );
 }
 
-function Pager({ path, query, page, pages }: { path: string; query: ListQuery; page: number; pages: number }) {
+function Pager({ path, query, page, pages, extra }: { path: string; query: ListQuery; page: number; pages: number; extra?: Readonly<Record<string, string>> }) {
   if (pages <= 1) return null;
+  const href = (next: number) => {
+    const base = listHref(juryHref(path), query, next);
+    const params = new URLSearchParams();
+    for (const [name, value] of Object.entries(extra ?? {})) if (value) params.set(name, value);
+    const suffix = params.toString();
+    return suffix ? `${base}${base.includes('?') ? '&' : '?'}${suffix}` : base;
+  };
   return (
     <nav className={styles.pager} aria-label="쪽 이동">
-      {page > 1 ? <Link className={styles.inline} href={listHref(juryHref(path), query, page - 1)}>이전</Link> : <span className={styles.muted}>이전</span>}
+      {page > 1 ? <Link className={styles.inline} href={href(page - 1)}>이전</Link> : <span className={styles.muted}>이전</span>}
       <span>{page}/{pages}</span>
-      {page < pages ? <Link className={styles.inline} href={listHref(juryHref(path), query, page + 1)}>다음</Link> : <span className={styles.muted}>다음</span>}
+      {page < pages ? <Link className={styles.inline} href={href(page + 1)}>다음</Link> : <span className={styles.muted}>다음</span>}
     </nav>
   );
 }
 
-export function AuditBody({ view, query = { q: '', filter: '', page: 1 } }: { view: JuryConsoleView; query?: ListQuery }) {
-  const all = projectAudit(view);
+export function AuditBody({ view, query = { q: '', filter: '', page: 1 }, labels = {}, from = '', to = '' }: { view: JuryConsoleView; query?: ListQuery; labels?: Readonly<Record<string, string>>; from?: string; to?: string }) {
+  const recorded = projectAudit(view);
+  const range = { from, to };
+  const all = recorded.filter((event) => {
+    const day = event.timestamp.slice(0, 10);
+    if (from && day < from) return false;
+    if (to && day > to) return false;
+    return true;
+  });
   const paged = pageList(all, query, {
     key: (e) => e.action,
     text: (e) => `${auditActionLabel(e.action)} ${e.actor} ${e.resource} ${e.status}`,
   });
   const events = paged.items;
   return (
-    <section className={styles.panel}>
+    <div className={styles.dashboardFrame}>
       <PageHeader
         crumbs={[{ label: '홈', href: juryHref('/') }, { label: '감사 이력' }]}
         title="감사 이력"
-        description="누가 언제 무엇을 했는지 시간순으로 확인하세요. 원래 기록 값은 마우스를 올리면 보여요."
+        guide="audit"
+        description="누가 언제 무엇을 했는지 시간순으로 확인하세요. 원래 기록 값은 펼쳐서 볼 수 있어요."
       />
-      {all.length > 0 ? <ListControls path="/audit" query={query} filterLabel="활동" filterOptions={paged.filterOptions} labelOf={auditActionLabel} total={paged.total} page={paged.page} pages={paged.pages} /> : null}
-      {all.length === 0 ? <EmptyState>{displayText(SHELL_EMPTY.audit)}</EmptyState> : events.length === 0 ? <p className={styles.muted}>조건에 맞는 기록 없음</p> : (
-        <table className={styles.table}>
+      <section className={styles.panel}>
+      {recorded.length > 0 ? (
+        <>
+          <form className={styles.listControls} method="get" action={juryHref('/audit')}>
+            {query.q ? <input type="hidden" name="q" value={query.q} /> : null}
+            {query.filter ? <input type="hidden" name="filter" value={query.filter} /> : null}
+            <label>시작일 <input className={styles.field} type="date" name="from" defaultValue={from} /></label>
+            <label>종료일 <input className={styles.field} type="date" name="to" defaultValue={to} /></label>
+            <Button variant="secondary" icon={Check} type="submit">기간 적용</Button>
+          </form>
+          <ListControls path="/audit" query={query} extra={range} filterLabel="활동" filterOptions={paged.filterOptions} labelOf={auditActionLabel} total={paged.total} page={paged.page} pages={paged.pages} />
+        </>
+      ) : null}
+      {recorded.length === 0 ? <EmptyState>{displayText(SHELL_EMPTY.audit)}</EmptyState> : all.length === 0 || events.length === 0 ? <p className={styles.muted}>조건에 맞는 기록 없음</p> : (
+        <>
+        <ul className={styles.auditMobile}>
+          {events.map((event) => (
+            <li key={event.id}>
+              {personName(event.actor, labels)}
+              {' · '}
+              {auditActionLabel(event.action)}
+              {' · '}
+              {formatKstShort(event.timestamp)}
+              <details className={styles.technicalDetails}>
+                <summary>원래 값</summary>
+                <span className={styles.identifier}>{event.action}</span>
+                <span className={styles.identifier}>{event.status}</span>
+                <CopyIdButton value={event.actor} label="사용자 ID 복사" />
+                <CopyIdButton value={event.resource} label="대상 ID 복사" />
+              </details>
+            </li>
+          ))}
+        </ul>
+        <table className={`${styles.table} ${styles.auditTable}`}>
           <thead>
             <tr>
               <th>시간</th>
@@ -1372,20 +1567,27 @@ export function AuditBody({ view, query = { q: '', filter: '', page: 1 } }: { vi
           <tbody>
             {events.map((event) => (
               <tr key={event.id}>
-                <td className={styles.nowrapCell} title={event.timestamp}>{formatKstFull(event.timestamp)}</td>
-                <td className={styles.identifier} title={event.actor}>{compactIdentifier(event.actor)}</td>
-                <td title={event.action}>
+                <td className={styles.nowrapCell}>{formatKstFull(event.timestamp)}</td>
+                <td>{personName(event.actor, labels)}</td>
+                <td>
                   {auditActionLabel(event.action)}
+                  <details className={styles.technicalDetails}>
+                    <summary>원래 값</summary>
+                    <span className={styles.identifier}>{event.action}</span>
+                    <span className={styles.identifier}>{event.status}</span>
+                  </details>
                 </td>
-                <td className={styles.identifier} title={event.resource}>{compactIdentifier(event.resource)}</td>
-                <td className={styles.nowrapCell}><StatusBadge status={event.status} title={event.status}>{auditActionLabel(event.status)}</StatusBadge></td>
+                <td>{labels[event.resource] && labels[event.resource] !== event.resource ? labels[event.resource] : '대상'}</td>
+                <td className={styles.nowrapCell}><StatusBadge status={event.status}>{auditActionLabel(event.status)}</StatusBadge></td>
               </tr>
             ))}
           </tbody>
         </table>
+        </>
       )}
-      <Pager path="/audit" query={query} page={paged.page} pages={paged.pages} />
-    </section>
+      <Pager path="/audit" query={query} extra={range} page={paged.page} pages={paged.pages} />
+      </section>
+    </div>
   );
 }
 
@@ -1403,25 +1605,35 @@ export function SettingsBody({
   loop?: ConsoleLoopScreen | null;
 }) {
   return (
-    <>
+    <div className={styles.dashboardFrame}>
     <PageHeader
       crumbs={[{ label: '홈', href: juryHref('/') }, { label: '관리' }]}
       title="관리"
-      description="서비스 연결, 멤버, 권한, 초대, 보안과 설정을 한 곳에서 관리해요."
+      guide="settings"
     />
-    <nav className={styles.adminGrid} aria-label="관리 메뉴">
+    <section className={styles.panel}>
+    <h2>조직·접근</h2>
+    <nav className={styles.adminGrid} aria-label="조직·접근">
       <a className={styles.adminCard} href={JURY_USER_MANUAL_PDF} target="_blank" rel="noopener noreferrer">
         <strong>사용자 매뉴얼</strong>
-        <span>PDF v{JURY_USER_MANUAL_VERSION} — Jury 이용 안내 (보기·다운로드)</span>
+        <span>이용 안내</span>
       </a>
-      <Link className={styles.adminCard} href={juryHref('/organization/services')}><strong>서비스 접근 권한</strong><span>연결 상태와 서비스 권한</span></Link>
-      {actor.ok && (actor.role === 'OWNER' || actor.role === 'ADMIN') ? <Link className={styles.adminCard} href={juryHref('/operations')}><strong>운영 지표</strong><span>요청 수·완료율·실패 사유·소요 시간</span></Link> : null}
-      <Link className={styles.adminCard} href={juryHref('/organization/members')}><strong>멤버</strong><span>조직 역할과 상태</span></Link>
-      <Link className={styles.adminCard} href={juryHref('/organization/invitations')}><strong>초대</strong><span>이메일 초대와 대기 상태</span></Link>
-      <Link className={styles.adminCard} href={juryHref('/organization/security')}><strong>보안</strong><span>인증과 조직 보호</span></Link>
-      <Link className={styles.adminCard} href={juryHref('/audit')}><strong>감사 기록</strong><span>사람이 읽는 활동 기록</span></Link>
-      <Link className={styles.adminCard} href={juryHref('/automation')}><strong>자동화</strong><span>실행 상태와 중단</span></Link>
+      <Link className={styles.adminCard} href={juryHref('/settings', { guide: 'open' })}><strong>이용 흐름</strong><span>다시 보기</span></Link>
+      <Link className={styles.adminCard} href={juryHref('/billing')}><strong>이용권</strong><span>잔여 심사와 입금</span></Link>
+      <Link className={styles.adminCard} href={juryHref('/organization/members')}><strong>멤버</strong><span>역할과 상태</span></Link>
+      <Link className={styles.adminCard} href={juryHref('/organization/invitations')}><strong>초대</strong><span>이메일 초대</span></Link>
+      <Link className={styles.adminCard} href={juryHref('/organization/services')}><strong>서비스 접근 권한</strong><span>서비스별 권한</span></Link>
+      <Link className={styles.adminCard} href={juryHref('/organization/security')}><strong>보안</strong><span>읽는 화면</span></Link>
     </nav>
+    </section>
+    <section className={styles.panel}>
+    <h2>운영·자동화</h2>
+    <nav className={styles.adminGrid} aria-label="운영·자동화">
+      {actor.ok && (actor.role === 'OWNER' || actor.role === 'ADMIN') ? <Link className={styles.adminCard} href={juryHref('/operations')}><strong>운영 지표</strong><span>요청과 완료</span></Link> : null}
+      <Link className={styles.adminCard} href={juryHref('/audit')}><strong>감사 기록</strong><span>활동 기록</span></Link>
+      <Link className={styles.adminCard} href={juryHref('/automation')}><strong>자동화</strong><span>상태와 다음 조치</span></Link>
+    </nav>
+    </section>
     <section className={styles.panel}>
       <h2>조직 정보</h2>
       <div className={styles.row}><span className={styles.label}>조직 이름</span><span>{tenantName ?? displayText(SHELL_UNAVAILABLE)}</span></div>
@@ -1444,6 +1656,7 @@ export function SettingsBody({
     </section>
     <section className={styles.panel}>
       <h2>권한 요약</h2>
+      <p className={styles.muted}>허용은 이 계정으로 그 작업을 할 수 있다는 뜻이에요. 권한 없음은 그 작업을 이 화면에서 실행할 수 없어요.</p>
       <table className={styles.table}>
         <thead>
           <tr>
@@ -1468,7 +1681,7 @@ export function SettingsBody({
       {juryDevUi() ? <p><Link className={styles.inline} href={juryHref('/discovery')}>서비스 확인</Link></p> : null}
       {juryDevUi() ? <p><Link className={styles.inline} href={juryHref('/agents')}>에이전트</Link></p> : null}
     </section>
-    </>
+    </div>
   );
 }
 
@@ -1734,24 +1947,18 @@ export function FollowingReReviewBody({ screen }: { screen: ReviewConsoleScreen 
         </form>
       ) : null}
       {review?.decision ? <p>결론: {userLabel(review.decision)}</p> : null}
-      {surface ? <TranslationHint /> : null}
-      {surface ? <p lang="en">{surface.statusSummary}</p> : null}
       {surface ? (
-        <ul lang="en">{surface.topProblems.map((item) => <li key={item}>{item}</li>)}</ul>
-      ) : null}
-      {surface ? <p lang="en">{surface.expectedUserEffect}</p> : null}
-      {surface ? <p lang="en">{surface.risk}</p> : null}
-      {surface ? (
-        <ul lang="en">{surface.dimensionEvidence.map((item) => <li key={item}>{item}</li>)}</ul>
-      ) : null}
-      {surface ? (
-        <ul lang="en">{surface.supportedClaims.map((item) => <li key={item}>{item}</li>)}</ul>
-      ) : null}
-      {surface ? (
-        <ul lang="en">{surface.partiallySupportedClaims.map((item) => <li key={item}>{item}</li>)}</ul>
-      ) : null}
-      {surface ? (
-        <ul lang="en">{surface.hypotheses.map((item) => <li key={item}>{item}</li>)}</ul>
+        <details className={styles.technicalDetails}>
+          <summary>원문 보기</summary>
+          <p lang="en">{surface.statusSummary}</p>
+          <ul lang="en">{surface.topProblems.map((item) => <li key={item}>{item}</li>)}</ul>
+          <p lang="en">{surface.expectedUserEffect}</p>
+          <p lang="en">{surface.risk}</p>
+          <ul lang="en">{surface.dimensionEvidence.map((item) => <li key={item}>{item}</li>)}</ul>
+          <ul lang="en">{surface.supportedClaims.map((item) => <li key={item}>{item}</li>)}</ul>
+          <ul lang="en">{surface.partiallySupportedClaims.map((item) => <li key={item}>{item}</li>)}</ul>
+          <ul lang="en">{surface.hypotheses.map((item) => <li key={item}>{item}</li>)}</ul>
+        </details>
       ) : null}
     </section>
   );
@@ -1765,35 +1972,31 @@ function RequestStatusSection({ view }: { view: JuryConsoleView }) {
   const rows = buildRequestStatusRows(view, Date.now());
   if (rows.length === 0) return null;
   return (
-    <section className={styles.panel}>
+    <section className={styles.requestStatus}>
       <h3>결과가 없는 요청</h3>
-      <p className={styles.muted}>실행 중이거나 실패한 요청이에요. 결론은 표시하지 않아요.</p>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th>상태</th>
-            <th>시작</th>
-            <th>종료</th>
-            <th>심사 유형</th>
-            <th>심사 근거</th>
-            <th>사유</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.key}>
-              <td className={styles.nowrapCell} title={row.state}><StatusBadge>{row.stateLabel}</StatusBadge></td>
-              <td className={styles.nowrapCell} title={row.startedAt ? formatKstFull(row.startedAt) : undefined}>{row.startedAt ? formatKstShort(row.startedAt) : '기록 없음'}</td>
-              <td className={styles.nowrapCell} title={row.finishedAt ? formatKstFull(row.finishedAt) : undefined}>{row.finishedAt ? formatKstShort(row.finishedAt) : '-'}</td>
-              <td title={row.reviewType}>{userLabel(row.reviewType)}</td>
-              <td className={styles.identifier} title={row.evidenceId}>{shortId(row.evidenceId)}</td>
-              <td title={[row.reasonCode, row.llmErrorCode].filter(Boolean).join(' / ') || undefined}>
-                {row.reason ?? '-'}{row.attempts > 1 ? ` · 시도 ${row.attempts}회` : ''}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <p className={styles.muted}>실행 중이거나 실패한 요청이에요. 결론은 표시하지 않아요. 위원별 진행률은 저장하지 않아요.</p>
+      <ul className={styles.homeCommittee} aria-label="다섯 위원의 역할">
+        {(['A', 'B', 'C', 'D', 'E'] as const).map((id) => (
+          <li key={id}>
+            <div className={styles.memberHead}>
+              <span className={styles.memberMark} aria-hidden="true">{id}</span>
+              <span className={styles.memberCardRole}>{COMMITTEE_ROLE_LABELS[id]}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className={styles.requestCards}>
+        {rows.map((row) => (
+          <article key={row.key} className={styles.findingCard}>
+            <p><StatusBadge status={row.state}>{row.stateLabel}</StatusBadge></p>
+            <p>{userLabel(row.reviewType)}</p>
+            <p className={styles.muted}>시작 {row.startedAt ? formatKstShort(row.startedAt) : '기록 없음'}</p>
+            <p className={styles.muted}>종료 {row.finishedAt ? formatKstShort(row.finishedAt) : '기록 없음'}</p>
+            <p className={styles.muted}>근거 {shortId(row.evidenceId)}</p>
+            <p>{row.reason ?? '사유 미기록'}{row.attempts > 1 ? ` · 시도 ${row.attempts}회` : ''}</p>
+          </article>
+        ))}
+      </div>
     </section>
   );
 }

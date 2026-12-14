@@ -27,7 +27,7 @@ export default async function JuryInvitationPage({ params }: { params: Promise<{
   else if (preview.invitation.status === 'EXPIRED') notice = invitationMessage('EXPIRED');
   else if (preview.invitation.status === 'ACCEPTED') notice = invitationMessage('ALREADY_USED');
   else if (!entry.ok && entry.reason === 'UNAUTHENTICATED') notice = null;
-  else if (entry.ok || (!entry.ok && entry.reason === 'NO_MEMBERSHIP')) {
+  else if (entry.ok || (!entry.ok && (entry.reason === 'NO_MEMBERSHIP' || entry.reason === 'SIGNUP_PENDING' || entry.reason === 'SIGNUP_REJECTED'))) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     const email = user?.email?.trim().toLowerCase() ?? '';
@@ -41,7 +41,7 @@ export default async function JuryInvitationPage({ params }: { params: Promise<{
   }
 
   const pending = preview.ok && preview.invitation.status === 'PENDING' && !notice;
-  const canAccept = pending && (entry.ok || (!entry.ok && entry.reason === 'NO_MEMBERSHIP'));
+  const canAccept = pending && (entry.ok || (!entry.ok && (entry.reason === 'NO_MEMBERSHIP' || entry.reason === 'SIGNUP_PENDING' || entry.reason === 'SIGNUP_REJECTED')));
 
   return (
     <section className={styles.screen}>

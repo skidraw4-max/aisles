@@ -5,7 +5,7 @@ import { formatKstFull } from './review-summary-format';
 import { CollectPeriodFields } from './collect-period-fields';
 import { summarizeProblems } from '@/lib/jury-product/review-display-model';
 import { juryHref } from '@/lib/jury-product/jury-url';
-import { hasReviewAccess, improvementOpenCountCell, type ServiceOperationModel } from '@/lib/jury-product/service-operations-status';
+import { hasReviewAccess, improvementOpenCountCell, showStoredReviewArea, type ServiceOperationModel } from '@/lib/jury-product/service-operations-status';
 import type { SafeProviderView } from '@/lib/jury-product/services/provider-boundary';
 import {
   collectConnectedServiceEvidence,
@@ -14,7 +14,6 @@ import {
 } from './actions';
 import { displayText, userLabel, userLabels } from '@/lib/jury-product/ui-labels';
 import { observationTakesPriority } from '@/lib/jury-product/services/readonly-account/flow';
-import { TranslationHint } from './ui-primitives';
 import { ReviewSubmitButton } from './review-submit-button';
 import { CONNECTED_REVIEW_PENDING_NOTE } from '@/lib/jury-product/connected-service-copy';
 import type { ServiceTab } from './service-detail-tabs-model';
@@ -24,8 +23,10 @@ import { countConnectionRows, DELETED_VIEW_EMPTY, DELETED_VIEW_NOTICE, DELETED_V
 import styles from './jury.module.css';
 import { Button, ButtonLink, StatusBadge, buttonClass } from './jury-controls';
 import { Download, Link2, Play, Plus } from 'lucide-react';
-import { EmptyState } from './page-layout';
+import { EmptyState, PageHeader } from './page-layout';
 import { SHELL_EMPTY } from '@/lib/jury-product/product-shell';
+import { connectionStatusLines, groupByService, primaryConnection } from '@/lib/jury-product/service-link';
+import { listedScreenFollow, screenFollowLabel, type ScreenFollow } from '@/lib/jury-product/services/readonly-account/screen-follow';
 import { InfoItem, InfoList, InfoRow, InfoTable } from './info-table';
 
 function mark(value: boolean): string {
@@ -35,16 +36,36 @@ function mark(value: boolean): string {
 
 
 
-function NextAction({ model, observationNeeded }: { model: ServiceOperationModel; observationNeeded?: boolean }) {
+function NextAction({ model, observationNeeded, screenFollow = null, screenHref, observeHref }: { model: ServiceOperationModel; observationNeeded?: boolean; screenFollow?: ScreenFollow | null; screenHref?: string; observeHref?: string }) {
   const action = model.next;
+  if (screenFollow === 'start-audit' && screenHref) {
+    return (
+      <section className={styles.serviceNextAction}>
+        <h3>다음 할 일</h3>
+        <p>화면 심사 시작</p>
+        <p><a className={buttonClass('primary')} href={screenHref}>화면 심사 시작</a></p>
+        <p className={styles.secondaryHint}>관찰 결과가 있으면 그 화면을 포함하고, 없으면 메뉴를 찾아 화면 심사를 진행합니다.</p>
+      </section>
+    );
+  }
+  if (screenFollow === 'jury-review' && screenHref) {
+    return (
+      <section className={styles.serviceNextAction}>
+        <h3>다음 할 일</h3>
+        <p>위원 심사</p>
+        <p><a className={buttonClass('primary')} href={screenHref}>위원 심사로 이동</a></p>
+        <p className={styles.secondaryHint}>끝난 화면 심사 결과로 위원 심사를 진행합니다.</p>
+      </section>
+    );
+  }
   if (!action) return null;
-  if (observationTakesPriority(model, observationNeeded)) {
+  if (observationTakesPriority(model, observationNeeded) && observeHref) {
     return (
       <section className={styles.serviceNextAction}>
         <h3>다음 할 일</h3>
         <p>관찰 실행</p>
         <p>
-          <a className={buttonClass('primary')} href={`/jury/services/${model.connectionId}?tab=connect#observe`}>
+          <a className={buttonClass('primary')} href={observeHref}>
             ▶ 관찰 실행
           </a>
         </p>
@@ -114,6 +135,8 @@ export function ServiceOperationsList({
   deletedMeta = {},
   accessMethods = {},
   canAddService = false,
+  links = {},
+  screenFollow = {},
 }: {
   rows: ServiceOperationModel[] | null;
   error: string | null;
@@ -128,20 +151,36 @@ export function ServiceOperationsList({
   accessMethods?: Record<string, string>;
   /** I-100: connection.write — shows the primary 서비스 추가 button. */
   canAddService?: boolean;
+  links?: Record<string, { serviceId?: string; connectionKind?: 'GITHUB' | 'SCREEN' | 'OTHER' }>;
+  /** Ready screen connections: the list's next step is the screen audit, not the GitHub discovery step. */
+  screenFollow?: Record<string, ScreenFollow>;
 }) {
   const visible = rows ? filterConnectionRows(rows, showDeleted) : null;
+  const groups = visible
+    ? groupByService(visible.map((row) => ({
+      ...row,
+      serviceId: links[row.connectionId]?.serviceId,
+      connectionKind: links[row.connectionId]?.connectionKind,
+      status: row.connectionStatus,
+    })))
+    : [];
   const counts = countConnectionRows(rows ?? []);
   const activeHref = juryHref('/services');
   const deletedHref = juryHref('/services', { filter: 'deleted' });
+  const nextStep = (groupRows: ServiceOperationModel[], row: ServiceOperationModel) => {
+    const follow = listedScreenFollow(groupRows.map((item) => item.connectionId), links, screenFollow);
+    const label = screenFollowLabel(follow) ?? (row.next ? displayText(row.next.label) : '다음 행동 없음');
+    if (!follow) return label;
+    return <Link className={styles.inline} href={juryHref(`/services/${row.connectionId}`, { tab: 'screen' })}>{label}</Link>;
+  };
   return (
-    <section className={`${styles.panel} ${styles.servicesPanelDark}`}>
-      <div className={styles.pageIntro}>
-        <div>
-          <p className={styles.eyebrow}>현재 메뉴 · 서비스</p>
-          <h2 className={styles.pageTitle}>{showDeleted ? DELETED_VIEW_TITLE : '서비스'}</h2>
-          <p className={styles.pageDescription}>서비스별 연결 상태, 심사 근거, 심사, 개선, 에이전트 상태를 확인해요. 접근 권한 변경은 관리 &gt; 서비스 연결에서 해요.</p>
-        </div>
-        {/* I-100: single list — primary 서비스 추가 + secondary GitHub 연결 in the header. */}
+    <div className={styles.dashboardFrame}>
+    <PageHeader
+      crumbs={[{ label: '홈', href: juryHref('/') }, { label: showDeleted ? DELETED_VIEW_TITLE : '서비스' }]}
+      title={showDeleted ? DELETED_VIEW_TITLE : '서비스'}
+      guide="services"
+      description="접근 권한 변경은 관리 > 서비스 연결에서 해요."
+      actions={
         <div className={styles.headerActions} data-testid="services-header-actions">
           {canAddService ? (
             <ButtonLink variant="primary" icon={Plus} href={juryHref('/services/new')}>서비스 추가</ButtonLink>
@@ -150,7 +189,9 @@ export function ServiceOperationsList({
           )}
           <ButtonLink variant="secondary" icon={Link2} href={juryHref('/services/github')}>GitHub 연결</ButtonLink>
         </div>
-      </div>
+      }
+    />
+    <section className={`${styles.panel} ${styles.servicesPanelDark}`}>
       <div className={styles.segTabs} role="tablist" aria-label="연결 목록 보기">
         <Link role="tab" aria-selected={!showDeleted} className={`${styles.segTab} ${!showDeleted ? styles.segTabActive : ''}`} href={activeHref}>연결 중 <span className={styles.segTabCount}>{counts.active}</span></Link>
         <Link role="tab" aria-selected={showDeleted} className={`${styles.segTab} ${showDeleted ? styles.segTabActive : ''}`} href={deletedHref}>삭제된 연결 <span className={styles.segTabCount}>{counts.deleted}</span></Link>
@@ -164,68 +205,96 @@ export function ServiceOperationsList({
       {error ? <p>{error}</p> : null}
       {!error && visible && visible.length === 0 ? (
         showDeleted ? <p>{DELETED_VIEW_EMPTY}</p> : (
-          <EmptyState action={canAddService ? <ButtonLink variant="primary" icon={Plus} href={juryHref('/organization/services')}>서비스 연결</ButtonLink> : undefined}>{displayText(SHELL_EMPTY.services)}</EmptyState>
+          <EmptyState action={canAddService ? <ButtonLink variant="primary" icon={Plus} href={juryHref('/services/new')}>서비스 추가</ButtonLink> : undefined}>{displayText(SHELL_EMPTY.services)}</EmptyState>
         )
       ) : null}
       {visible && visible.length > 0 ? (
+        <>
+        <ul className={styles.serviceMobileCards}>
+          {groups.map((group) => {
+            const row = primaryConnection(group.rows) ?? group.rows[0];
+            const lines = connectionStatusLines(group.rows);
+            return (
+            <li key={group.key} className={styles.serviceMobileCard}>
+              <div data-label="서비스 이름"><span className={styles.serviceCardLabel}>서비스 이름: </span><Link className={styles.inline} href={juryHref(`/services/${row.connectionId}`)}>{row.name}</Link>
+                {lines.length > 0 ? <ul className={styles.subText}>{lines.map((line) => <li key={line.label}>{line.label}: {line.state}</li>)}</ul> : null}
+              </div>
+              <div data-label="연결 상태"><span className={styles.serviceCardLabel}>연결 상태: </span><StatusBadge status={row.connectionStatus}>{userLabel(row.connectionStatus)}</StatusBadge></div>
+              <div data-label="다음 행동"><span className={styles.serviceCardLabel}>다음 행동: </span>{nextStep(group.rows, row)}</div>
+              <details>
+                <summary>다른 상태</summary>
+                <p>운영 상태 {row.phase ? userLabel(row.phase) : '—'}</p>
+                <p>현재 결론 {hasReviewAccess(row) ? displayText(row.review.decision ?? 'No review') : '—'}</p>
+                <p>최근 활동 {displayText(row.lastActivity)}</p>
+              </details>
+              {canDelete && !showDeleted ? group.rows.map((item) => <ConnectionDeleteDialog key={item.connectionId} connectionId={item.connectionId} displayName={item.name} github={githubConnectionIds.includes(item.connectionId)} />) : null}
+            </li>
+            );
+          })}
+        </ul>
         <div className={styles.servicesTableWrap}>
-        <table className={`${styles.table} ${styles.servicesTable} ${styles.servicesTableWide}`}>
+        <table className={`${styles.table} ${styles.servicesTable}`}>
           <thead>
             <tr>
               <th>서비스 이름</th>
-              <th>제공자</th>
-              {showDeleted ? <><th>삭제 시각 (KST)</th><th>삭제한 사람</th></> : <th>연결 상태</th>}
-              {showDeleted ? null : <th>운영 상태</th>}
-              <th>최근 심사 근거</th>
-              <th>최근 심사</th>
+              <th>연결 상태</th>
+              <th>다음 행동</th>
               <th>현재 결론</th>
-              <th className={styles.num}>열린 개선 작업</th>
-              <th>에이전트 상태</th>
-              <th>최근 활동</th>
+              <th>다른 상태</th>
               {canDelete && !showDeleted ? <th className={styles.rowActions}>관리</th> : null}
             </tr>
           </thead>
           <tbody>
-            {visible.map((row) => (
-              <tr key={row.connectionId} className={showDeleted ? styles.mutedRow : undefined}>
-                <td><Link className={`${styles.inline} ${styles.ellipsisText}`} href={juryHref(`/services/${row.connectionId}`)} title={row.name}>{row.name}</Link>{showDeleted ? <> <StatusBadge status="DELETED">삭제됨</StatusBadge></> : null}</td>
+            {groups.map((group) => {
+              const row = primaryConnection(group.rows) ?? group.rows[0];
+              const lines = connectionStatusLines(group.rows);
+              return (
+              <tr key={group.key} className={showDeleted ? styles.mutedRow : undefined}>
                 <td>
-                  {providers[row.connectionId]?.displayName ?? displayText('Unknown')}
-                  {accessMethods[row.connectionId] ? <div className={styles.subText} title={accessMethods[row.connectionId]}>{displayText(accessMethods[row.connectionId])}</div> : null}
+                  <Link className={styles.inline} href={juryHref(`/services/${row.connectionId}`)}>{row.name}</Link>
+                  {showDeleted ? <> <StatusBadge status="DELETED">삭제됨</StatusBadge></> : null}
+                  {lines.length > 0 ? <ul className={styles.subText}>{lines.map((line) => <li key={line.label}>{line.label}: {line.state}</li>)}</ul> : null}
                 </td>
-                {showDeleted ? (
-                  <>
-                    <td>{formatKstFull(deletedMeta[row.connectionId]?.disconnectedAt)}</td>
-                    <td>{deletedMeta[row.connectionId]?.deletedBy ?? '—'}</td>
-                  </>
-                ) : (
-                  <td><StatusBadge status={row.connectionStatus} title={row.connectionStatus}>{userLabel(row.connectionStatus)}</StatusBadge></td>
-                )}
-                {showDeleted ? null : <td>{row.phase ? <StatusBadge status={row.phase} title={row.phase}>{userLabel(row.phase)}</StatusBadge> : '—'}</td>}
-                <td>{row.parts.evidence === 'READY' ? userLabel('READY') : '아직 수집한 심사 근거가 없어요'}</td>
-                <td>{hasReviewAccess(row) ? displayText(row.lastReview) : '—'}</td>
+                <td>{showDeleted ? <StatusBadge status="DELETED">삭제됨</StatusBadge> : <StatusBadge status={row.connectionStatus}>{userLabel(row.connectionStatus)}</StatusBadge>}</td>
+                <td>{nextStep(group.rows, row)}</td>
                 <td>{hasReviewAccess(row) ? displayText(row.review.decision ?? 'No review') : '—'}</td>
-                <td className={styles.num}>{improvementOpenCountCell(row)}</td>
-                <td>{hasReviewAccess(row) ? <StatusBadge status={row.agent.status ?? undefined} title={row.agent.status ?? undefined}>{displayText(row.agent.status ?? 'No execution')}</StatusBadge> : '—'}</td>
-                <td>{displayText(row.lastActivity)}</td>
+                <td>
+                  <details className={styles.technicalDetails}>
+                    <summary>다른 상태</summary>
+                    <p>제공자 {providers[row.connectionId]?.displayName ?? displayText('Unknown')}</p>
+                    {accessMethods[row.connectionId] ? <div className={styles.subText}>{displayText(accessMethods[row.connectionId])}</div> : null}
+                    <p>운영 상태 {row.phase ? userLabel(row.phase) : '—'}</p>
+                    <p>최근 심사 근거 {row.parts.evidence === 'READY' ? userLabel('READY') : '아직 수집한 심사 근거가 없어요'}</p>
+                    <p>최근 심사 {hasReviewAccess(row) ? displayText(row.lastReview) : '—'}</p>
+                    <p>열린 개선 작업 {improvementOpenCountCell(row)}</p>
+                    <p>에이전트 상태 {hasReviewAccess(row) ? displayText(row.agent.status ?? 'No execution') : '—'}</p>
+                    <p>최근 활동 {displayText(row.lastActivity)}</p>
+                    {showDeleted ? <p>삭제 시각 {formatKstFull(deletedMeta[row.connectionId]?.disconnectedAt)}</p> : null}
+                    {showDeleted ? <p>삭제한 사람 {deletedMeta[row.connectionId]?.deletedBy ?? '—'}</p> : null}
+                  </details>
+                </td>
                 {canDelete && !showDeleted ? (
-                  <td className={styles.rowActions}><ConnectionDeleteDialog connectionId={row.connectionId} displayName={row.name} github={githubConnectionIds.includes(row.connectionId)} /></td>
+                  <td className={styles.rowActions}>{group.rows.map((item) => <ConnectionDeleteDialog key={item.connectionId} connectionId={item.connectionId} displayName={item.name} github={githubConnectionIds.includes(item.connectionId)} />)}</td>
                 ) : null}
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
         </div>
+        </>
       ) : null}
     </section>
+    </div>
   );
 }
 
 /** I-051: always-visible summary header (name once, status badges). I-070: 다음 할 일 moved to ServiceNextActionPanel. */
-export function ServiceSummaryHeader({ model, children, observationNeeded }: { model: ServiceOperationModel; children?: React.ReactNode; observationNeeded?: boolean }) {
+export function ServiceSummaryHeader({ model, children, observationNeeded, canonicalUrl }: { model: ServiceOperationModel; children?: React.ReactNode; observationNeeded?: boolean; canonicalUrl?: string }) {
   return (
     <section className={styles.panel}>
       <h2 className={styles.pageTitle}>{model.name}</h2>
+      {canonicalUrl ? <p className={styles.linkHelp}>{canonicalUrl}</p> : null}
       <div className={styles.summaryHeader}>
         <p>연결 <StatusBadge status={model.connectionStatus} title={model.connectionStatus}>{userLabel(model.connectionStatus)}</StatusBadge></p>
         {model.phase ? <p>운영 상태 <StatusBadge status={model.phase} title={model.phase}>{userLabel(model.phase)}</StatusBadge></p> : null}
@@ -237,11 +306,19 @@ export function ServiceSummaryHeader({ model, children, observationNeeded }: { m
 }
 
 /** I-070: 다음 할 일 guidance, shown in the 개요 area below the service tabs. */
-export function ServiceNextActionPanel({ model, observationNeeded }: { model: ServiceOperationModel; observationNeeded?: boolean }) {
-  if (!model.next) return null;
+export function ServiceNextActionPanel({ model, observationNeeded, screenFollow = null, screenHref, observeHref, suppressed = false }: { model: ServiceOperationModel; observationNeeded?: boolean; screenFollow?: ScreenFollow | null; screenHref?: string; observeHref?: string; suppressed?: boolean }) {
+  if (suppressed) return null;
+  const connectedWithoutReview = model.connectionStatus === 'CONNECTED' && model.review.empty;
+  if (!screenFollow && !model.next && !connectedWithoutReview) return null;
   return (
     <section className={styles.panel}>
-      <NextAction model={model} observationNeeded={observationNeeded} />
+      {!screenFollow && connectedWithoutReview ? (
+        <>
+          <p>서비스 연결이 완료되었습니다. 연결만으로 심사가 시작되지는 않아요.</p>
+          <p><Link className={styles.inline} href={juryHref(`/services/${model.connectionId}`, { tab: 'screen' })}>심사 요청하기</Link></p>
+        </>
+      ) : null}
+      {screenFollow || model.next ? <NextAction model={model} observationNeeded={observationNeeded} screenFollow={screenFollow} screenHref={screenHref} observeHref={observeHref} /> : null}
     </section>
   );
 }
@@ -251,11 +328,18 @@ export function ServiceOperationDetail({
   model,
   provider,
   section,
+  omitResults = false,
+  screenFollow = null,
+  screenHref,
 }: {
   model: ServiceOperationModel;
   provider?: SafeProviderView | null;
   section?: ServiceTab;
+  omitResults?: boolean;
+  screenFollow?: ScreenFollow | null;
+  screenHref?: string;
 }) {
+  if (omitResults && section === 'results') return null;
   const all = !section;
   const show = (tab: ServiceTab) => all || section === tab;
   return (
@@ -271,6 +355,7 @@ export function ServiceOperationDetail({
       {show('connect') && provider ? (
         <>
           <h3>연결 설정</h3>
+          <p className={styles.muted}>먼저 연결 상태와 자격 증명 상태를 확인하세요. 수명 주기, 준비 상태, 기능은 연결이 된 뒤의 참고 정보예요.</p>
           {/* I-088: 항목 | 값 | 상태 table; rows without a status show a faint — plus srOnly 상태 없음. */}
           <InfoTable caption="연결 설정">
             <InfoRow label="제공자" value={provider.displayName} />
@@ -299,6 +384,22 @@ export function ServiceOperationDetail({
       ) : null}
 
       {show('connect') ? (
+        screenFollow && screenHref ? (
+          <>
+            <h3>화면 계정</h3>
+            <p>계정과 로그인 주소가 저장되어 있어요. 화면 심사를 진행하세요.</p>
+            <p><Link className={styles.inline} href={screenHref}>화면 심사</Link></p>
+            <details className={styles.technicalDetails}>
+              <summary>저장소 확인</summary>
+              <h3>연결 준비</h3>
+              <InfoList label="연결 준비">
+                <InfoItem term="서비스 확인"><StatusBadge status={model.onboarding.discovery} title={model.onboarding.discovery}>{userLabel(model.onboarding.discovery)}</StatusBadge></InfoItem>
+                <InfoItem term="범위"><StatusBadge status={model.onboarding.scope} title={model.onboarding.scope}>{userLabel(model.onboarding.scope)}</StatusBadge></InfoItem>
+                <InfoItem term="연결"><StatusBadge status={model.onboarding.connection} title={model.onboarding.connection}>{userLabel(model.onboarding.connection)}</StatusBadge></InfoItem>
+              </InfoList>
+            </details>
+          </>
+        ) : (
         <>
       <h3>연결 준비</h3>
       <InfoList label="연결 준비">
@@ -307,6 +408,7 @@ export function ServiceOperationDetail({
         <InfoItem term="연결"><StatusBadge status={model.onboarding.connection} title={model.onboarding.connection}>{userLabel(model.onboarding.connection)}</StatusBadge></InfoItem>
       </InfoList>
         </>
+        )
       ) : null}
 
       {show('results') ? (
@@ -333,21 +435,32 @@ export function ServiceOperationDetail({
 
       {show('review') ? (
         <>
+      {screenFollow && screenHref ? (
+        <p><Link className={styles.inline} href={screenHref}>{screenFollow === 'start-audit' ? '화면 심사를 먼저 진행하세요' : '위원 심사로 이동'}</Link></p>
+      ) : null}
       {hasReviewAccess(model) ? (
+        <>
+          {showStoredReviewArea(Boolean(screenFollow), model.review.empty, Boolean(model.review.running)) && (
         <>
           <h3>심사</h3>
           {model.review.empty ? (model.review.running ? <p>진행 중</p> : <p>심사 없음</p>) : (
             <>
-              <p>결론 <span title={model.review.decision ?? undefined}>{displayText(model.review.decision)}</span></p>
-              <p>요약 <span lang="en">{model.review.statusSummary}</span></p>
+              <p>결론 <span>{displayText(model.review.decision)}</span></p>
               <ProblemLine decision={model.review.decision} topProblems={model.review.topProblems} />
-              <p>예상 사용자 효과 <span lang="en">{model.review.expectedUserEffect}</span></p>
-              <p>위험 <span lang="en">{model.review.risk}</span></p>
-              <TranslationHint />
+              <details className={styles.technicalDetails}>
+                <summary>원문 보기</summary>
+                <p lang="en">{model.review.statusSummary}</p>
+                <p lang="en">{model.review.expectedUserEffect}</p>
+                <p lang="en">{model.review.risk}</p>
+              </details>
               <p>심사 시각 {formatKstFull(model.review.reviewedAt)}</p>
             </>
           )}
+        </>
+          )}
 
+          {showStoredReviewArea(Boolean(screenFollow), model.improvement.empty) && (
+        <>
           <h3>개선</h3>
           {model.improvement.empty ? <p>개선 없음</p> : (
             <>
@@ -356,7 +469,11 @@ export function ServiceOperationDetail({
               <p>{model.improvement.latestTitle}</p>
             </>
           )}
+        </>
+          )}
 
+          {showStoredReviewArea(Boolean(screenFollow), model.agent.empty) && (
+        <>
           <h3>에이전트</h3>
           {model.agent.empty ? <p>실행 없음</p> : (
             <>
@@ -369,6 +486,8 @@ export function ServiceOperationDetail({
             </>
           )}
         </>
+          )}
+        </>
       ) : null}
 
       {model.flow ? (
@@ -379,6 +498,12 @@ export function ServiceOperationDetail({
           <p>재심사 {userLabel(model.flow.reReview)}</p>
           <p>Jury 심사 {userLabel(model.flow.jury)}</p>
         </>
+      ) : null}
+      {screenFollow ? (
+        <details className={styles.technicalDetails}>
+          <summary>고급: 서비스 확인, 근거 수집, 심사 실행</summary>
+          <NextAction model={model} observationNeeded={false} />
+        </details>
       ) : null}
         </>
       ) : null}
@@ -426,11 +551,16 @@ export function ServiceOperationState({
 function ProblemLine({ decision, topProblems }: { decision: string | null | undefined; topProblems: unknown }) {
   const problems = summarizeProblems(decision, topProblems);
   return (
-    <p>
+    <div>
       주요 문제{' '}
-      {problems.items.length > 0 ? <span lang="en">{problems.items.join(', ')}</span> : <span>{problems.emptyText}</span>}
+      {problems.items.length > 0 ? (
+        <details className={styles.technicalDetails}>
+          <summary>원문 보기</summary>
+          <span lang="en">{problems.items.join(', ')}</span>
+        </details>
+      ) : <span>{problems.emptyText}</span>}
       {problems.severityNote ? <span> · {problems.severityNote}</span> : null}
-    </p>
+    </div>
   );
 }
 

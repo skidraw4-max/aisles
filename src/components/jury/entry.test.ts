@@ -17,10 +17,12 @@ test('jury landing and login stay on the jury auth entry and the existing signup
   const loginPage = readFileSync(new URL('../../app/(jury)/jury/login/page.tsx', import.meta.url), 'utf8');
   assert.match(landing, /AIsles Jury/);
   assert.match(landing, /by AIsles Studio/);
-  assert.match(landing, /AI Services Under Review/);
-  assert.match(landing, /Verify\. Improve\. Review Again\./);
+  assert.match(landing, /AI 서비스 심사/);
+  assert.match(landing, /서비스 검증이 필요하신가요\?/);
+  assert.doesNotMatch(landing, /Verify\. Improve\. Review Again\./);
+  assert.doesNotMatch(landing, /Sign In|Create account|How it works/);
   assert.match(landing, /근거/);
-  assert.match(landing, /재심사/);
+  assert.match(landing, /재검증/);
   assert.match(landing, /juryHref\('\/login'\)/);
   assert.match(landing, /jurySignupHref\(\)/);
   assert.match(landing, /JuryUserManualLinks/);
@@ -29,6 +31,10 @@ test('jury landing and login stay on the jury auth entry and the existing signup
   assert.match(login, /jurySignupHref\(\)/);
   assert.match(login, /juryHref\('\/'\)/);
   assert.match(login, /juryOAuthRedirect/);
+  assert.match(login, /loginPrimary/);
+  const entryCss = readFileSync(new URL('./jury-entry.module.css', import.meta.url), 'utf8');
+  assert.match(entryCss, /\.loginPrimary\s*\{[^}]*background:\s*#6258E8/);
+  assert.match(entryCss, /\.primary\s*,\s*\.google\s*\{[^}]*background:\s*#0e7490/);
   assert.equal(login.includes('tenantId'), false);
   assert.match(loginPage, /getJuryEntry/);
   assert.equal(loginPage.includes('signInWithPassword'), false);

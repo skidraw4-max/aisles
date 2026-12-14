@@ -8,16 +8,19 @@ import type { ReviewConsoleScreen } from '@/lib/jury-product/review-console';
 import {
   committeeRoleLabel,
   confidenceLabel,
+  DECISION_GUIDANCE,
   EVIDENCE_STRENGTH_LABELS,
   MEMBER_OPINION_NOTICE,
   userLabel,
 } from '@/lib/jury-product/ui-labels';
+import { measurementSourceNotice, missingMeasurementSources } from '@/lib/jury-product/measurement-source-notice';
 import { buildResultDetailView } from '@/lib/jury-product/review-result-detail';
 import type { ReviewComparisonView } from '@/lib/jury-product/review-comparison';
 import { COMPARISON_LABELS, COMPARISON_NOTE } from '@/lib/jury-product/review-compare';
-import { Tabs, TranslationHint, type TabItem } from './ui-primitives';
+import { formatKstFull } from './review-summary-format';
+import { Tabs, type TabItem } from './ui-primitives';
 import styles from './jury.module.css';
-import { StatusBadge } from './jury-controls';
+import { StatusBadge, buttonClass } from './jury-controls';
 
 export const REVIEW_TAB_IDS = ['summary', 'members', 'evidence', 'history'] as const;
 export type ReviewTabId = (typeof REVIEW_TAB_IDS)[number];
@@ -58,19 +61,35 @@ export function ResultFixedSummary({ screen }: { screen: ReviewConsoleScreen }) 
     );
   }
   const view = buildResultDetailView(screen.display);
+  const metricLabels = ['문제', '근거 강도', '주장 확인 현황', '위원 의견'];
+  const metrics = metricLabels.map((label) => view.summary.facts.find((fact) => fact.label === label)).filter((fact) => fact != null);
+  const rest = view.summary.facts.filter((fact) => !metricLabels.includes(fact.label));
+  const title = screen.requestInput?.claim?.trim() || '심사 결과';
   return (
-    <section className={styles.panel} aria-label="결과 고정 요약">
-      <p className={styles.eyebrow}>결과 고정 요약</p>
-      <div className={styles.row}>
-        <span className={styles.label}>결론</span>
-        <span>
-          <strong><StatusBadge>{view.summary.decision}</StatusBadge></strong>{' '}
+    <section className={styles.resultMast} aria-label="결과 고정 요약">
+      <div className={styles.resultMastHead}>
+        <div>
+          <p className={styles.eyebrow}>심사 ID {screen.reviewId}</p>
+          <h2 className={styles.resultTitle}>{title}</h2>
+          <p className={styles.muted}>{formatKstFull(screen.completedAt)}</p>
+        </div>
+        <div className={styles.resultBadges}>
+          <StatusBadge>{view.summary.decision}</StatusBadge>
           <StatusBadge data-source-tone={view.summary.source.tone}>{view.summary.source.label}</StatusBadge>
-        </span>
+          <Link className={buttonClass('secondary')} href={juryHref(`/reviews/${screen.reviewId}/report`)}>리포트 보기</Link>
+        </div>
       </div>
       {view.summary.decisionNote ? <p className={styles.muted}>{view.summary.decisionNote}</p> : null}
       {view.summary.source.note ? <p className={styles.muted}>{view.summary.source.note}</p> : null}
-      {view.summary.facts.map((fact) => (
+      <div className={styles.resultMetrics}>
+        {metrics.map((fact) => (
+          <article key={fact.label}>
+            <span>{fact.label}</span>
+            <strong>{fact.value}</strong>
+          </article>
+        ))}
+      </div>
+      {rest.map((fact) => (
         <div className={styles.row} key={fact.label}><span className={styles.label}>{fact.label}</span><span>{fact.value}</span></div>
       ))}
       {view.summary.warnings.length > 0 ? (
@@ -91,9 +110,16 @@ export function ResultComparison({ screen }: { screen: ReviewConsoleScreen }) {
         {view.comparison.map((row) => (
           <div className={styles.row} key={row.step}>
             <span className={styles.label}>{row.step}</span>
-            <span lang={row.step === '기대' && row.note ? 'en' : undefined}>
-              {row.value}{row.note ? <> <StatusBadge>{row.note}</StatusBadge></> : null}
-            </span>
+            {row.step === '기대' ? (
+              <details className={styles.technicalDetails}>
+                <summary>원문 보기</summary>
+                <span lang="en">{row.value}</span>
+              </details>
+            ) : (
+              <span>
+                {row.value}{row.note ? <> <StatusBadge>{row.note}</StatusBadge></> : null}
+              </span>
+            )}
           </div>
         ))}
       </section>
@@ -103,7 +129,10 @@ export function ResultComparison({ screen }: { screen: ReviewConsoleScreen }) {
           <ul>
             {view.problems.items.map((item) => (
               <li key={item.text}>
-                <span lang="en">{item.text}</span>{' '}
+                <details className={styles.technicalDetails}>
+                  <summary>원문 보기</summary>
+                  <span lang="en">{item.text}</span>
+                </details>{' '}
                 <Link className={styles.inline} href={reviewTabHref(screen.reviewId, item.cause.tab)}>{item.cause.text}</Link>
               </li>
             ))}
@@ -121,6 +150,7 @@ export function UncheckedMetricsPanel({ screen }: { screen: ReviewConsoleScreen 
   return (
     <section className={styles.panel}>
       <h2>미검사 목록</h2>
+      <p className={styles.muted}>미검사는 측정되지 않은 항목이에요. 근거 강도와는 다른 기준이라, 문제 없음으로 세지 않아요.</p>
       {!view ? <p className={styles.muted}>집계 불가</p> : view.unchecked.state !== 'LISTED' ? (
         <p className={styles.muted}>{view.unchecked.text}</p>
       ) : (
@@ -187,7 +217,182 @@ function ConfidenceValueLine({ screen }: { screen: ReviewConsoleScreen }) {
   return <p className={styles.muted}>확신도: 확인 불가</p>;
 }
 
+export function MemberOpinionCard({ member }: { member: { memberId: string; opinion: string; basis: string; problems: string[]; confidence: number | null; revised: boolean | null } }) {
+  const opinion = member.opinion.trim();
+  const basis = member.basis.trim();
+  return (
+    <details id={`member-${member.memberId}`} className={styles.memberCard}>
+      <summary>
+        <span className={styles.memberHead}>
+          <span className={styles.memberMark} aria-hidden="true">{member.memberId}</span>
+          <span className={styles.memberHeadBody}>
+            <span className={styles.memberCardRole}>{committeeRoleLabel(member.memberId)}</span>
+            <span>위원 {member.memberId}</span>
+            <span>{opinion ? '의견 있음' : '의견 없음'}</span>
+            <span>{basis ? '판단 근거 있음' : '판단 근거 없음'}</span>
+            {member.revised === true ? <span>토론 후 수정</span> : member.revised === false ? <span>토론 후 수정 없음</span> : null}
+            {member.confidence != null ? <span>확신도 {confidenceLabel(member.confidence)}</span> : null}
+            {opinion ? <span className={styles.memberCardPreview}>{member.opinion}</span> : null}
+          </span>
+        </span>
+      </summary>
+      <div className={styles.memberCardBody}>
+        <h3>위원 의견</h3>
+        {opinion ? <p className={styles.muted}>저장된 원문</p> : null}
+        <p lang="en">{opinion ? member.opinion : '의견 없음'}</p>
+        <h3>판단 근거</h3>
+        {basis ? <><p className={styles.muted}>저장된 원문</p><p lang="en">{member.basis}</p></> : <p className={styles.muted}>저장된 판단 근거가 없어요.</p>}
+        <h3>문제점</h3>
+        {member.problems.length > 0 ? (
+          <ul lang="en">{member.problems.map((item) => <li key={item}>{item}</li>)}</ul>
+        ) : <p className={styles.muted}>저장된 문제점이 없어요.</p>}
+      </div>
+    </details>
+  );
+}
+
+function storedStrength(screen: ReviewConsoleScreen): string {
+  const display = screen.display;
+  return display?.strength.evidence
+    ?? (screen.confidence?.source === 'EVIDENCE_STRENGTH' && screen.confidence.evidenceStrength
+      ? EVIDENCE_STRENGTH_LABELS[screen.confidence.evidenceStrength] ?? screen.confidence.evidenceStrength
+      : null)
+    ?? '확인 불가';
+}
+
+function storedMemberText(screen: ReviewConsoleScreen): string {
+  const opinions = screen.memberOpinions;
+  if (screen.memberOpinionsOmitted === 'SECRET') return MEMBER_OPINION_NOTICE.SECRET;
+  if (opinions == null) return '저장된 위원 의견이 없어요.';
+  if (opinions.length === 0) return MEMBER_OPINION_NOTICE.EMPTY;
+  return `${opinions.length}명`;
+}
+
+function storedProblemText(screen: ReviewConsoleScreen): string {
+  const problems = screen.display?.problems;
+  if (!problems || problems.state === 'UNAVAILABLE' || problems.count === null) return '집계 불가';
+  if (problems.state === 'NONE_LISTED') return '기록된 문제가 없어요.';
+  return `${problems.count}건`;
+}
+
+export function ReviewResultAside({ screen }: { screen: ReviewConsoleScreen }) {
+  const display = screen.display;
+  const decisionLabel = display?.decision.withheld ? display.decision.label : userLabel(screen.decision);
+  return (
+    <aside className={`${styles.panel} ${styles.reviewResultAside}`} aria-label="심사 결과 요약">
+      <h2>심사 요약</h2>
+      <p className={styles.label}>최종 판정</p>
+      <p><StatusBadge status={display?.decision.withheld ? undefined : screen.decision}>{decisionLabel}</StatusBadge></p>
+      <p className={styles.label}>근거 강도</p>
+      <p>{storedStrength(screen)}</p>
+      <p className={styles.label}>참여 위원</p>
+      <p>{storedMemberText(screen)}</p>
+      <p><a className={styles.inline} href={`${reviewTabHref(screen.reviewId, 'summary')}#member-strip`}>다섯 위원</a></p>
+      <p><a className={styles.inline} href={`${reviewTabHref(screen.reviewId, 'summary')}#found-problems`}>발견된 문제</a></p>
+      <p><a className={styles.inline} href={`${reviewTabHref(screen.reviewId, 'summary')}#debate-core`}>토론 핵심</a></p>
+      <p><a className={styles.inline} href={`${reviewTabHref(screen.reviewId, 'summary')}#improvement-proposals`}>개선 제안</a></p>
+      <p><Link className={styles.inline} href={reviewTabHref(screen.reviewId, 'members')}>위원 의견 보기</Link></p>
+    </aside>
+  );
+}
+
+export function DomainOpinionBlock({ screen }: { screen: ReviewConsoleScreen }) {
+  if (!screen.domainOpinion) return null;
+  return (
+    <section className={styles.panel}>
+      <h2>분야 의견</h2>
+      <p className={styles.muted}>이 의견은 다섯 위원의 점수와 별개예요. 심사 근거로 쓰이지 않아요.</p>
+      <p>{screen.domainOpinion.name}</p>
+      <p>{screen.domainOpinion.opinion}</p>
+    </section>
+  );
+}
+
 export function ReviewMembersTab({ screen }: { screen: ReviewConsoleScreen }) {
+  const opinions = screen.memberOpinions;
+  const sourceNotice = measurementSourceNotice(missingMeasurementSources(screen.measured));
+  const notice = screen.memberOpinionsOmitted === 'SECRET'
+    ? MEMBER_OPINION_NOTICE.SECRET
+    : opinions == null
+      ? MEMBER_OPINION_NOTICE.LEGACY
+      : opinions.length === 0
+        ? MEMBER_OPINION_NOTICE.EMPTY
+        : null;
+  const revised = (opinions ?? []).filter((member) => member.revised === true);
+  return (
+    <section className={styles.panel}>
+      <p className={styles.eyebrow}>현재 메뉴 · 결과 · 위원 의견</p>
+      <h2>토론 핵심</h2>
+      <ConfidenceLine screen={screen} />
+      {notice ? <p className={styles.helperText}>{notice}</p> : null}
+      {opinions && opinions.length > 0 ? <p className={styles.muted}>저장된 위원 의견 {opinions.length}명</p> : null}
+      {(screen.opinionDifferences ?? []).length > 0 ? (
+        <>
+          <h3>의견 차이</h3>
+          <p className={styles.muted}>저장된 원문</p>
+          <ol className={styles.debateList} lang="en">{(screen.opinionDifferences ?? []).map((item) => <li key={item}>{item}</li>)}</ol>
+        </>
+      ) : <p className={`${styles.muted} ${styles.reportEmpty}`}>저장된 의견 차이가 없습니다. 토론을 하지 않았다는 뜻은 아니에요.</p>}
+      {(screen.disputedPoints ?? []).length > 0 ? (
+        <>
+          <h3>주요 쟁점</h3>
+          <p className={styles.muted}>저장된 원문</p>
+          <ol className={styles.debateList} lang="en">{(screen.disputedPoints ?? []).map((item) => <li key={item}>{item}</li>)}</ol>
+        </>
+      ) : <p className={`${styles.muted} ${styles.reportEmpty}`}>저장된 주요 쟁점이 없습니다. 토론을 하지 않았다는 뜻은 아니에요.</p>}
+      {revised.length > 0 ? (
+        <>
+          <h3>토론 후 의견을 고친 위원</h3>
+          <ul>{revised.map((member) => <li key={member.memberId}>{committeeRoleLabel(member.memberId)}</li>)}</ul>
+        </>
+      ) : null}
+      <DomainOpinionBlock screen={screen} />
+      <h2>위원별 의견</h2>
+      {opinions && opinions.length > 0 ? (
+        <div className={styles.memberCardList}>
+          {opinions.map((member) => <MemberOpinionCard key={member.memberId} member={member} />)}
+        </div>
+      ) : <p className={styles.muted}>펼쳐서 볼 위원 의견이 없어요.</p>}
+      {sourceNotice ? <p className={styles.muted}>{sourceNotice}</p> : null}
+    </section>
+  );
+}
+
+export function ReviewReportHero({ screen }: { screen: ReviewConsoleScreen }) {
+  const display = screen.display;
+  const decisionLabel = display?.decision.withheld ? display.decision.label : userLabel(screen.decision);
+  const findings = screen.proposals?.findings ?? [];
+  const observed = findings.filter((item) => item.status === '관찰됨').length;
+  const unverified = findings.filter((item) => item.status === '미검증').length;
+  const verification = screen.proposals == null
+    ? '집계 불가'
+    : findings.length === 0
+      ? '기록된 개선 문제가 없어요.'
+      : `관찰됨 ${observed}건 · 미검증 ${unverified}건`;
+  return (
+    <section className={`${styles.panel} ${styles.verdictBlock}`} aria-label="최종 심사 결과">
+      <p className={styles.eyebrow}>최종 심사 결과</p>
+      <p className={styles.metric}><span className={styles.label}>최종 판정</span> <StatusBadge status={display?.decision.withheld ? undefined : screen.decision}>{decisionLabel}</StatusBadge></p>
+      <p className={styles.resultSummary}>{DECISION_GUIDANCE[screen.decision] ?? screen.decisionMeaning}</p>
+      {display ? <p><StatusBadge status={display.source.value}>{display.source.label}</StatusBadge></p> : null}
+      <div className={styles.reportFacts}>
+        <p><span className={styles.label}>근거 강도</span> {storedStrength(screen)}</p>
+        <p><span className={styles.label}>참여 위원</span> {storedMemberText(screen)}</p>
+        <p><span className={styles.label}>발견된 문제</span> {storedProblemText(screen)}</p>
+        <p><span className={styles.label}>검증 상태</span> {verification}</p>
+      </div>
+      {unverified > 0 ? <p className={styles.helperText}>발견된 문제 중 일부는 아직 근거가 충분히 확인되지 않았어요. 실제 개선 작업 전에 관련 데이터를 확인해 주세요.</p> : null}
+      {screen.summary ? (
+        <details className={styles.technicalDetails}>
+          <summary>원문 보기</summary>
+          <p lang="en">{screen.summary}</p>
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
+export function ReviewMemberStrip({ screen }: { screen: ReviewConsoleScreen }) {
   const opinions = screen.memberOpinions;
   const notice = screen.memberOpinionsOmitted === 'SECRET'
     ? MEMBER_OPINION_NOTICE.SECRET
@@ -197,42 +402,33 @@ export function ReviewMembersTab({ screen }: { screen: ReviewConsoleScreen }) {
         ? MEMBER_OPINION_NOTICE.EMPTY
         : null;
   return (
-    <section className={styles.panel}>
-      <p className={styles.eyebrow}>현재 메뉴 · 결과 · 위원 의견</p>
-      <h2>위원 의견</h2>
-      <ConfidenceLine screen={screen} />
-      {notice ? <p className={styles.helperText}>{notice}</p> : null}
-      {opinions && opinions.length > 0 ? (
-        <>
-          <p className={styles.muted}>위원 {opinions.length}명</p>
-          <TranslationHint />
-          {opinions.map((member) => (
-            <details className={styles.technicalDetails} key={member.memberId}>
-              <summary>
-                위원 {member.memberId} · {committeeRoleLabel(member.memberId)} · 확신도 {confidenceLabel(member.confidence)}
-                {member.revised === true ? ' · 토론 후 수정' : ''}
-              </summary>
-              <p lang="en">{member.opinion || '의견 없음'}</p>
-              {member.basis ? <p className={styles.muted}>판단 근거: <span lang="en">{member.basis}</span></p> : null}
-              {member.problems.length > 0 ? (
-                <ul lang="en">{member.problems.map((item) => <li key={item}>{item}</li>)}</ul>
-              ) : null}
-            </details>
-          ))}
-        </>
-      ) : null}
-      {(screen.opinionDifferences ?? []).length > 0 ? (
-        <>
-          <h3>위원 간 의견 차이</h3>
-          <ul lang="en">{(screen.opinionDifferences ?? []).map((item) => <li key={item}>{item}</li>)}</ul>
-        </>
-      ) : null}
-      {(screen.disputedPoints ?? []).length > 0 ? (
-        <>
-          <h3>쟁점</h3>
-          <ul lang="en">{(screen.disputedPoints ?? []).map((item) => <li key={item}>{item}</li>)}</ul>
-        </>
-      ) : null}
+    <section id="member-strip" className={styles.panel} aria-label="다섯 위원 심사">
+      <h2>다섯 위원의 판단</h2>
+      {notice ? <p className={styles.muted}>{notice}</p> : (
+        <ul className={styles.memberStrip}>
+          {(opinions ?? []).map((member) => {
+            const opinion = member.opinion.trim();
+            const basis = member.basis.trim();
+            return (
+              <li key={member.memberId}>
+                <a href={`#member-${member.memberId}`}>
+                  <span className={styles.memberHead}>
+                    <span className={styles.memberMark} aria-hidden="true">{member.memberId}</span>
+                    <span className={styles.memberHeadBody}>
+                      <span className={styles.memberCardRole}>{committeeRoleLabel(member.memberId)}</span>
+                      <span>위원 {member.memberId}</span>
+                      <span>{opinion ? '의견 있음' : '의견 없음'}</span>
+                      <span>{basis ? '판단 근거 있음' : '판단 근거 없음'}</span>
+                      {member.revised === true ? <span>토론 후 수정</span> : member.revised === false ? <span>토론 후 수정 없음</span> : null}
+                      {opinion ? <span className={styles.memberCardPreview}>{member.opinion}</span> : null}
+                    </span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
@@ -257,11 +453,11 @@ export function ReviewEvidenceTab({ screen }: { screen: ReviewConsoleScreen }) {
       <section className={styles.panel}>
         <h2>확인된 주장</h2>
         {claimList(screen, 'supported').length === 0 ? <p className={styles.muted}>{claimEmptyText(screen)}</p> : (
-          <ul lang="en">{claimList(screen, 'supported').map((item) => <li key={item}><StatusBadge>확인됨</StatusBadge> {item}</li>)}</ul>
+          <ul>{claimList(screen, 'supported').map((item) => <li key={item}><StatusBadge>확인됨</StatusBadge> <details className={styles.technicalDetails}><summary>원문 보기</summary><span lang="en">{item}</span></details></li>)}</ul>
         )}
         <h3>판단 근거</h3>
         {screen.dimensionEvidence.length === 0 ? <p className={styles.muted}>판단 근거 기록 없음</p> : (
-          <ul lang="en">{screen.dimensionEvidence.map((item) => <li key={item}>{item}</li>)}</ul>
+          <details className={styles.technicalDetails}><summary>원문 보기</summary><ul lang="en">{screen.dimensionEvidence.map((item) => <li key={item}>{item}</li>)}</ul></details>
         )}
       </section>
       <section className={styles.panel}>
@@ -269,13 +465,12 @@ export function ReviewEvidenceTab({ screen }: { screen: ReviewConsoleScreen }) {
         <p className={styles.muted}>일부만 확인된 주장과 아직 확인되지 않은 가설이에요. 자료를 보완하면 다시 요청할 수 있어요.</p>
         <h3>일부만 확인된 주장</h3>
         {claimList(screen, 'partial').length === 0 ? <p className={styles.muted}>{claimEmptyText(screen)}</p> : (
-          <ul lang="en">{claimList(screen, 'partial').map((item) => <li key={item}><StatusBadge>일부 확인</StatusBadge> {item}</li>)}</ul>
+          <ul>{claimList(screen, 'partial').map((item) => <li key={item}><StatusBadge>일부 확인</StatusBadge> <details className={styles.technicalDetails}><summary>원문 보기</summary><span lang="en">{item}</span></details></li>)}</ul>
         )}
         <h3>확인되지 않은 가설</h3>
         {claimList(screen, 'unverified').length === 0 ? <p className={styles.muted}>{claimEmptyText(screen)}</p> : (
-          <ul lang="en">{claimList(screen, 'unverified').map((item) => <li key={item}><StatusBadge>미확인</StatusBadge> {item}</li>)}</ul>
+          <ul>{claimList(screen, 'unverified').map((item) => <li key={item}><StatusBadge>미확인</StatusBadge> <details className={styles.technicalDetails}><summary>원문 보기</summary><span lang="en">{item}</span></details></li>)}</ul>
         )}
-        <TranslationHint />
       </section>
       <UncheckedMetricsPanel screen={screen} />
     </>
@@ -318,61 +513,61 @@ function claimEmptyText(screen: ReviewConsoleScreen): string {
 }
 
 /**
- * I-092: 발견된 문제 / 개선 제안 / 검증 체크리스트 (summary tab). Display only; reads screen.proposals.
+ * I-092: 발견된 문제 / 개선 제안 (summary tab). Display only; reads screen.proposals.
  * Proposals without observed evidence are labelled 미검증 / 일반 권고 — never shown as confirmed defects.
  */
-export function ImprovementProposalsPanel({ screen }: { screen: ReviewConsoleScreen }) {
+export function ImprovementProposalsPanel({ screen, part = 'all' }: { screen: ReviewConsoleScreen; part?: 'all' | 'findings' | 'proposals' }) {
   const view = screen.proposals;
   if (!view) return null;
+  const showFindings = part !== 'proposals';
+  const showProposals = part !== 'findings';
+  const unverified = view.findings.filter((item) => item.status === '미검증').length;
   return (
     <>
-      <section className={styles.panel} aria-labelledby="found-problems">
+      {showFindings ? <section className={styles.panel} aria-labelledby="found-problems">
         <h2 id="found-problems">발견된 문제</h2>
-        {view.findings.length === 0 ? <p className={styles.muted}>{view.notice ?? '기록된 문제가 없어요 (0건 확인이 아님).'}</p> : (
-          <div className={styles.resultTableWrap}>
-            <table className={`${styles.resultTable} ${styles.proposalTable}`}>
-              <caption className={styles.srOnly}>발견된 문제</caption>
-              <thead><tr><th scope="col">문제</th><th scope="col">근거</th><th scope="col">상태</th></tr></thead>
-              <tbody>
-                {view.findings.map((f, i) => (
-                  <tr key={`${i}-${f.problem}`}>
-                    <th scope="row">{f.problem}</th>
-                    <td>{f.evidence || <><span aria-hidden="true" className={styles.noStatus}>—</span><span className={styles.srOnly}>근거 없음</span></>}</td>
-                    <td><StatusBadge data-proposal-status={f.status === '관찰됨' ? 'observed' : 'unverified'}>{f.status === '관찰됨' ? '관찰됨' : '미검증'}</StatusBadge></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {unverified > 0 ? <p className={styles.helperText}>발견된 문제 중 일부는 아직 근거가 충분히 확인되지 않았어요. 실제 개선 작업 전에 관련 데이터를 확인해 주세요.</p> : null}
+        {view.findings.length === 0 ? <p className={`${styles.muted} ${styles.reportEmpty}`}>{view.notice ?? '기록된 문제가 없어요 (0건 확인이 아님).'}</p> : (
+          <div className={styles.proposalList}>
+            {view.findings.map((f, i) => (
+              <article key={`${i}-${f.problem}`} className={styles.findingCard} data-verified={f.status === '관찰됨' ? 'yes' : 'no'}>
+                <h3>{f.problem}</h3>
+                <p className={styles.proposalLabel}>근거</p>
+                <p>{f.evidence || <><span aria-hidden="true" className={styles.noStatus}>—</span><span className={styles.srOnly}>근거 없음</span></>}</p>
+                <p><StatusBadge data-proposal-status={f.status === '관찰됨' ? 'observed' : 'unverified'}>{f.status === '관찰됨' ? '관찰됨' : '미검증'}</StatusBadge></p>
+              </article>
+            ))}
           </div>
         )}
         {view.state === 'LEGACY' && view.findings.length > 0 ? <p className={styles.muted}>{view.notice}</p> : null}
-      </section>
+        {view.findings.length > 0 ? <p className={styles.muted}>관찰됨은 화면이나 데이터에서 본 근거가 있는 항목이에요. 미검증은 확정된 문제가 아니에요.</p> : null}
+      </section> : null}
+      {showProposals ? <>
       <section className={styles.panel} aria-labelledby="improvement-proposals">
         <h2 id="improvement-proposals">개선 제안</h2>
+        <p className={styles.muted}>제안, 근거, 이견, 확인은 저장된 문장 그대로예요. 번역은 저장되어 있지 않아요.</p>
         {view.proposals.length === 0 ? <p className={styles.muted}>{view.state === 'LEGACY' ? PROPOSAL_LEGACY_SHORT : view.notice}</p> : (
-          <div className={styles.resultTableWrap}>
-            <table className={`${styles.resultTable} ${styles.proposalTable}`}>
-              <caption className={styles.srOnly}>개선 제안</caption>
-              <thead><tr><th scope="col">우선순위</th><th scope="col">수정 방법</th><th scope="col">기대 효과</th><th scope="col">근거 구분</th></tr></thead>
-              <tbody>
-                {view.proposals.map((p, i) => (
-                  <tr key={`${i}-${p.problem}`}>
-                    <td><StatusBadge data-priority={p.priority}>{p.priority}</StatusBadge></td>
-                    <td>
-                      <strong>{p.problem}</strong>
-                      {p.goal ? <p className={styles.muted}>목표: {p.goal}</p> : null}
-                      <ol className={styles.proposalSteps}>{p.steps.map((step, j) => <li key={j}>{step}</li>)}</ol>
-                      {p.dissent ? <p className={styles.muted}>이견: {p.dissent}</p> : null}
-                    </td>
-                    <td>{p.expectedEffect || <><span aria-hidden="true" className={styles.noStatus}>—</span><span className={styles.srOnly}>기대 효과 없음</span></>} <StatusBadge>AI 추정</StatusBadge></td>
-                    <td>
-                      <StatusBadge data-proposal-status={p.statusLabel === '근거 있음' ? 'observed' : 'unverified'}>{p.basisLabel} · {p.statusLabel}</StatusBadge>
-                      {p.rationaleLabel ? <p className={styles.muted}><StatusBadge data-rationale={p.rationaleType}>{p.rationaleLabel}</StatusBadge>{p.rationale ? ` ${p.rationale}` : ''}</p> : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className={styles.proposalList}>
+            {view.proposals.map((p, i) => (
+              <article key={`${i}-${p.problem}`} className={styles.proposalCard}>
+                <h3>{p.goal || p.steps[0]}</h3>
+                <p><StatusBadge data-priority={p.priority}>{p.priority}</StatusBadge></p>
+                <h3 className={styles.proposalLabel}>제안</h3>
+                <ol className={styles.proposalSteps}>{p.steps.map((step, j) => <li key={j}>{step}</li>)}</ol>
+                <h3 className={styles.proposalLabel}>근거</h3>
+                <p>{p.evidence || <><span aria-hidden="true" className={styles.noStatus}>—</span><span className={styles.srOnly}>근거 없음</span></>}</p>
+                <p><StatusBadge data-proposal-status={p.statusLabel === '근거 있음' ? 'observed' : 'unverified'}>{p.basisLabel} · {p.statusLabel}</StatusBadge></p>
+                {p.rationaleLabel ? <p className={styles.muted}><StatusBadge data-rationale={p.rationaleType}>{p.rationaleLabel}</StatusBadge>{p.rationale ? ` ${p.rationale}` : ''}</p> : null}
+                {p.dissent ? <><h3 className={styles.proposalLabel}>토론에서 남은 이견</h3><p className={styles.muted}>{p.dissent}</p></> : null}
+                {p.verification.length > 0 ? (
+                  <>
+                    <h3 className={styles.proposalLabel}>확인</h3>
+                    <ul className={styles.proposalSteps}>{p.verification.map((item, j) => <li key={j}>{item}</li>)}</ul>
+                  </>
+                ) : null}
+                {p.expectedEffect ? <p className={styles.muted}>기대 효과 {p.expectedEffect} <StatusBadge>AI 추정</StatusBadge></p> : null}
+              </article>
+            ))}
           </div>
         )}
       </section>
@@ -418,22 +613,7 @@ export function ImprovementProposalsPanel({ screen }: { screen: ReviewConsoleScr
           </div>
         </section>
       ) : null}
-      <section className={styles.panel} aria-labelledby="verification-checklist">
-        <h2 id="verification-checklist">검증 체크리스트</h2>
-        {view.checklist.length === 0 ? <p className={styles.muted}>확인할 항목이 없어요.</p> : (
-          <div className={styles.resultTableWrap}>
-            <table className={`${styles.resultTable} ${styles.proposalTable}`}>
-              <caption className={styles.srOnly}>검증 체크리스트</caption>
-              <thead><tr><th scope="col">확인 항목</th><th scope="col">관련 문제</th><th scope="col">상태</th></tr></thead>
-              <tbody>
-                {view.checklist.map((c, i) => (
-                  <tr key={`${i}-${c.item}`}><th scope="row">{c.item}</th><td>{c.problem}</td><td><StatusBadge>확인 전</StatusBadge></td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      </> : null}
     </>
   );
 }

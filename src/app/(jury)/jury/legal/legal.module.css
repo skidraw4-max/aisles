@@ -1,0 +1,58 @@
+.page {
+  width: min(100%, 42rem);
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+  color: #10233f;
+}
+
+.back {
+  color: #0f6e84;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.title {
+  margin: 1rem 0 0.35rem;
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
+}
+
+.updated {
+  margin: 0 0 1.5rem;
+  color: #5c708a;
+  font-size: 0.875rem;
+}
+
+.prose {
+  font-size: 0.975rem;
+  line-height: 1.75;
+}
+
+.prose h2 {
+  margin: 1.75rem 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.prose p,
+.prose ul {
+  margin: 0 0 0.9rem;
+}
+
+.prose ul {
+  padding-left: 1.2rem;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+}
+
+.table th,
+.table td {
+  border-bottom: 1px solid #d5deea;
+  padding: 0.45rem 0.35rem;
+  text-align: left;
+}

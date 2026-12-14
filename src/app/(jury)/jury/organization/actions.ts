@@ -14,9 +14,21 @@ import {
   type OrganizationCreateStage,
 } from '@/lib/jury-product/organization-create-diagnostic';
 import { planOrganizationSwitch } from '@/lib/jury-product/organization-switch';
+import { decideSignupGate } from '@/lib/jury-product/signup-gate';
+import { resolveSignupGate } from '@/lib/jury-product/signup-gate-store';
 import { juryHref } from '@/lib/jury-product/jury-url';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
+
+async function readSignupDecision(userId: string): Promise<'approved' | 'held'> {
+  try {
+    const decision = decideSignupGate(await resolveSignupGate(userId));
+    return decision.kind === 'approved' ? 'approved' : 'held';
+  } catch (error) {
+    if (isJuryStoreUnavailable(error)) return 'approved';
+    throw error;
+  }
+}
 
 export async function createJuryOrganization(formData: FormData): Promise<{ ok: true } | { ok: false; message: string }> {
   const name = normalizeOrganizationName(String(formData.get('organizationName') ?? formData.get('tenantName') ?? ''));
@@ -33,6 +45,10 @@ export async function createJuryOrganization(formData: FormData): Promise<{ ok: 
     }
     stage = 'ensure_user';
     await ensurePrismaUser(user);
+    const signup = await readSignupDecision(user.id);
+    if (signup !== 'approved') {
+      return { ok: false, message: '가입 승인이 끝나기 전에는 조직을 만들 수 없어요.' };
+    }
     stage = 'create_org';
     const decision = await createOwnedOrganization({ userId: user.id, tenantName: name.name });
     if (!decision.ok || decision.kind !== 'CREATE_TENANT') {
@@ -55,6 +71,7 @@ export async function switchJuryOrganization(formData: FormData): Promise<void> 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user?.id || juryEmailVerification(user) !== 'verified') redirect(juryHref('/login'));
+  if (await readSignupDecision(user.id) !== 'approved') redirect(juryHref('/access'));
   try {
     const memberships = await listMembershipsForUser(user.id);
     const plan = planOrganizationSwitch({ userId: user.id, memberships, tenantId: requested });

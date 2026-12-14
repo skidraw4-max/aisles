@@ -29,7 +29,7 @@ test('I-100: list columns — 연결 방식 under 제공자; no 수정일/서비
   assert.match(list, /accessMethods\[row\.connectionId\]/);
   assert.match(list, /styles\.subText/);
   for (const col of ['<th>수정일</th>', '<th>생성일</th>', '<th>서비스 확인 상태</th>', '<th>범위 상태</th>']) assert.equal(list.includes(col), false, col);
-  assert.match(list, /<EmptyState action=\{canAddService \? <ButtonLink variant="primary" icon=\{Plus\} href=\{juryHref\('\/organization\/services'\)\}>서비스 연결/);
+  assert.match(list, /<EmptyState action=\{canAddService \? <ButtonLink variant="primary" icon=\{Plus\} href=\{juryHref\('\/services\/new'\)\}>서비스 추가/);
 });
 
 test('I-100: 생성일 is visible in the service detail overview (not only in admin details)', () => {

@@ -5,8 +5,9 @@ import { externalFeatureDenial } from '@/lib/jury-product/service-feature-author
 import { guardReviewFeature } from '@/lib/jury-product/service-feature-guard';
 import { getJuryActor } from '@/lib/jury-product/session';
 import { AUDIT_JURY_REUSED_NOTICE } from '@/lib/jury-product/services/screen-audit/audit-jury-ui';
+import styles from '../../jury.module.css';
 import { FollowingReReviewBody, HumanChangeGateBody, HumanReReviewBody, JuryChrome, ReReviewAgentHandoffBody, ReReviewNextImprovementBody, ReReviewAgentRunBody, ReReviewChangeGateBody, ReviewDetailBody, LaterAgentRunBody, LaterChangeGateBody, LaterImprovementApprovalBody, LaterImprovementBody, LaterImprovementHandoffBody, LaterReReviewBody, SecondChangeGateBody, SecondImprovementApprovalBody, SecondImprovementBody, SecondImprovementHandoffBody, SecondReReviewBody } from '../../ui';
-import { PreviousResultComparison, ResultFixedSummary, ReviewEvidenceTab, ReviewHistoryHint, ReviewHistoryIntro, ReviewMembersTab, ReviewTabs, reviewTabFrom } from '../../review-tabs-ui';
+import { PreviousResultComparison, ResultFixedSummary, ReviewEvidenceTab, ReviewHistoryHint, ReviewHistoryIntro, ReviewMembersTab, ReviewResultAside, ReviewTabs, reviewTabFrom } from '../../review-tabs-ui';
 
 export default async function JuryReviewDetailPage({
   params,
@@ -44,7 +45,8 @@ export default async function JuryReviewDetailPage({
     return (
       <JuryChrome actor={actor}>
         {screen && show ? (
-          <>
+          <div className={styles.reviewDetailLayout}>
+            <div className={styles.reviewDetailMain}>
             {reused ? <p role="status" data-testid="audit-jury-reused">{AUDIT_JURY_REUSED_NOTICE}</p> : null}
             <ResultFixedSummary screen={screen} />
             <ReviewTabs reviewId={screen.reviewId} active={tab} />
@@ -76,7 +78,9 @@ export default async function JuryReviewDetailPage({
             {show.FollowingReReview ? <FollowingReReviewBody screen={screen} /> : null}
           </>
             ) : null}
-          </>
+            </div>
+            <ReviewResultAside screen={screen} />
+          </div>
         ) : (
           <p>{!access.ok && externalFeatureDenial(access) === 'FORBIDDEN' ? '이 화면을 볼 권한이 없어요.' : '현재 조직에서 이 심사를 찾을 수 없어요.'}</p>
         )}

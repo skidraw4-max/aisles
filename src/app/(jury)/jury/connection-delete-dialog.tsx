@@ -6,16 +6,21 @@ import styles from './jury.module.css';
 import { Trash2 } from 'lucide-react';
 import { buttonClass } from './jury-controls';
 
-export function ConnectionDeleteDialog({ connectionId, displayName, github }: { connectionId: string; displayName: string; github: boolean }) {
+export function ConnectionDeleteDialog({ connectionId, displayName, github, label }: { connectionId: string; displayName: string; github: boolean; label?: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [typed, setTyped] = useState('');
   const [state, action, pending] = useActionState<ConnectionDeleteActionState, FormData>(deleteConnectionAction, null);
   const matches = typed.normalize('NFC').trim() === displayName.normalize('NFC').trim() && typed.trim().length > 0;
+  const open = () => dialogRef.current?.showModal();
   return (
     <>
-      <button type="button" className={styles.iconButton} onClick={() => dialogRef.current?.showModal()} aria-haspopup="dialog" aria-label="삭제" title="삭제">
-        <Trash2 aria-hidden size={16} />
-      </button>
+      {label ? (
+        <button type="button" className={buttonClass('ghost')} onClick={open} aria-haspopup="dialog">{label}</button>
+      ) : (
+        <button type="button" className={styles.iconButton} onClick={open} aria-haspopup="dialog" aria-label="삭제" title="삭제">
+          <Trash2 aria-hidden size={16} />
+        </button>
+      )}
       <dialog ref={dialogRef} className={styles.confirmDialog} aria-labelledby={`del-${connectionId}`}>
         <h3 id={`del-${connectionId}`}>연결 삭제</h3>
         {state?.ok ? (

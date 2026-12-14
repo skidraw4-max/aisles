@@ -34,6 +34,7 @@ import { runProductChangeGateReReview as startProductChangeGateReReview } from '
 import { executeProductAgentExecution } from '@/lib/jury-product/product-execution';
 import { handoffProductImprovement } from '@/lib/jury-product/product-handoff';
 import { persistHumanImprovement } from '@/lib/jury-product/human-improvement-bridge';
+import { parseImprovementWorkNote } from '@/lib/jury-product/improvement-work-note';
 import { noteHumanNextAction } from '@/lib/jury-product/review-console';
 import { persistTenantEvidenceIntake } from '@/lib/jury-product/tenant-evidence-intake-store';
 import {
@@ -588,6 +589,7 @@ async function tenantReviewCore(input: {
   evidence: EvidencePack;
   claim?: string;
   trace?: import('@/lib/jury-product/review-boundary').ProductReviewTrace;
+  domainPersona?: { id: string; name: string; looksAt: string; avoids: string } | null;
 }) {
   const { callFrozenReviewPipeline } = await import('@/lib/jury-product/review-core');
   const { createGeminiReviewBoardLlm } = await import('@/lib/ai-review-board');
@@ -604,6 +606,7 @@ async function tenantReviewCore(input: {
     rootDir: input.rootDir,
     evidence: input.evidence,
     ...(input.claim ? { claim: input.claim } : {}),
+    domainPersona: input.domainPersona ?? null,
     llm,
   });
 }
@@ -1233,4 +1236,39 @@ export async function pollAuditJuryReviewAction(
   } catch {
     return { state: 'NOT_FOUND' };
   }
+}
+
+export async function saveImprovementWorkNote(formData: FormData): Promise<void> {
+  const taskId = String(formData.get('taskId') ?? '').trim();
+  const back = /^[a-zA-Z0-9_-]{8,}$/.test(taskId) ? `/jury/improvements/${taskId}` : '/jury/improvements';
+  const actor = await getJuryActor();
+  if (!actor.ok) redirect(`${back}?result=${actor.reason}`);
+  const access = await guardImprovementFeature(actor, taskId, 'improvement.write');
+  if (!access.ok) redirect(`${back}?result=FORBIDDEN`);
+  const parsed = parseImprovementWorkNote({
+    priority: String(formData.get('priority') ?? ''),
+    changeNote: String(formData.get('changeNote') ?? ''),
+    completedOn: String(formData.get('completedOn') ?? ''),
+    referenceUrl: String(formData.get('referenceUrl') ?? ''),
+    memo: String(formData.get('memo') ?? ''),
+  });
+  if (!parsed.ok) redirect(`${back}?result=INVALID_VALUE`);
+  try {
+    const { prisma } = await import('@/lib/prisma');
+    const note = parsed.value;
+    await prisma.juryImprovementTask.update({
+      where: { id: taskId },
+      data: {
+        userPriority: note.priority,
+        userChangeNote: note.changeNote,
+        userCompletedOn: note.completedOn ? new Date(`${note.completedOn}T00:00:00.000Z`) : null,
+        userReferenceUrl: note.referenceUrl,
+        userMemo: note.memo,
+      },
+    });
+  } catch (error) {
+    if (isJuryStoreUnavailable(error)) redirect(`${back}?result=STORE_UNAVAILABLE`);
+    throw error;
+  }
+  redirect(`${back}?result=WORK_NOTE_SAVED`);
 }

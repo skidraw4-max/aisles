@@ -91,13 +91,17 @@ export async function ReadonlyAccountSection(props: {
   className?: string;
   /** I-051: 'form' = 1-2-3 steps (연결 설정 tab), 'result' = latest observation only (관찰 결과 tab). */
   view?: 'form' | 'result';
+  /** Results tab: empty observation points at the screen audit instead of asking for another connection. */
+  emptyHref?: string;
+  /** Page form owns the step anchors. The dialog copy leaves them unset. */
+  anchors?: boolean;
 }) {
   if (!shouldShowReadonlyAccountSection({ uiEnabled: props.uiEnabled ?? READONLY_ACCOUNT_UI_ENABLED, accessMethod: props.accessMethod })) return null;
   const state = await (props.load ?? loadState)(props.tenantId, props.connectionId);
   if (props.view === 'result') {
     return (
       <section className={props.className ?? styles.resultCard} aria-label="읽기 전용 관찰 결과">
-        <LatestObservationResult run={state.latestRun ?? null} />
+        <LatestObservationResult run={state.latestRun ?? null} emptyHref={props.emptyHref} />
       </section>
     );
   }
@@ -134,7 +138,9 @@ export async function ReadonlyAccountSection(props: {
         primary: buttonClass('primary'),
         big: styles.jbLg,
         summary: styles.stepSummary,
+        focus: props.anchors ? styles.focusTarget : undefined,
       }}
+      anchors={props.anchors}
     />
   );
 }

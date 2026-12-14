@@ -66,7 +66,7 @@ export function JuryServiceMemberAdd({
     <form className={listStyles.controls} onSubmit={handleAdd}>
       <label className={styles.field}>
         구성원 찾기
-        <input className={styles.field} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name or email" />
+        <input className={styles.field} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="이름 또는 이메일" />
       </label>
       <label className={styles.field}>
         구성원 추가
@@ -119,6 +119,7 @@ export function JuryServicePermissionControl({
         setMessage(result.message);
         return;
       }
+      setMessage('이 서비스의 이 구성원 권한을 저장했어요.');
       router.refresh();
     } catch {
       setMessage('서비스 접근 권한을 변경하지 못했어요');
@@ -136,6 +137,10 @@ export function JuryServicePermissionControl({
         </select>
       </label>
       <button className={styles.primary} type="submit" disabled={loading || nextPermission === permission}>권한 저장</button>
+      <p className={listStyles.empty}>
+        현재 {PERMISSIONS.find(([value]) => value === permission)?.[1] ?? permission}
+        {nextPermission !== permission ? ` → 저장 후 ${PERMISSIONS.find(([value]) => value === nextPermission)?.[1] ?? nextPermission}` : ' · 바꾼 뒤 저장하면 이 서비스의 이 구성원만 바뀌어요'}
+      </p>
       {message ? <p className={styles.alert} role="alert">{message}</p> : null}
     </form>
   );

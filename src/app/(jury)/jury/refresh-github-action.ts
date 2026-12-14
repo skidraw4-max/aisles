@@ -43,10 +43,14 @@ export async function refreshGithubEvidence(input: { connectionId: string; evide
         const { JURY_PRODUCT_DATA_ROOT } = await import('@/lib/jury-product/records');
         const key = readGeminiApiKeyFromEnv();
         if (!key.ok) throw new Error('REVIEW_NOT_EXECUTED');
+        const { prisma } = await import('@/lib/prisma');
+        const { resolvedDomainForConnection } = await import('@/lib/jury-product/domain-persona-store');
+        const domainPersona = actor.ok ? await resolvedDomainForConnection(prisma, actor.tenantId, input.connectionId) : null;
         return callFrozenReviewPipeline({
           rootDir: JURY_PRODUCT_DATA_ROOT,
           evidence: pack,
           llm: createGeminiReviewBoardLlm(key.key),
+          domainPersona,
         });
       },
     }),

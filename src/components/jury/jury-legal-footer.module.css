@@ -1,0 +1,84 @@
+.footer {
+  color: #5c708a;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin: 0 0 0.35rem;
+}
+
+.nav a,
+.biz a {
+  text-decoration: none;
+}
+
+.nav a:hover,
+.biz a:hover {
+  text-decoration: underline;
+}
+
+.biz {
+  margin: 0;
+}
+
+.landing {
+  margin: 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid #c5d0db;
+  color: #4e5c6e;
+}
+
+.landing .nav a,
+.landing .biz a {
+  color: #0c4f56;
+  font-weight: 700;
+}
+
+.console {
+  margin-top: 1.5rem;
+  padding: 16px 20px;
+  border: 1px solid #e6ebf5;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(23, 32, 64, 0.04);
+  color: #5c6b84;
+}
+
+.console .nav a,
+.console .biz a {
+  color: #6258e8;
+  font-weight: 700;
+}
+
+.entry {
+  width: min(100%, 40rem);
+  margin: 1.5rem auto 0;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(158, 182, 222, 0.45);
+  text-align: center;
+}
+
+.entry .nav {
+  justify-content: center;
+}
+
+.entry .nav a,
+.entry .biz a {
+  color: #0e7490;
+  font-weight: 700;
+}
+
+.document {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid #d5deea;
+}
+
+.document .nav a,
+.document .biz a {
+  color: #0f6e84;
+}

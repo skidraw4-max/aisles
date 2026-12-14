@@ -5,7 +5,7 @@ import { loadServiceOperations } from '@/lib/jury-product/service-operations';
 import { providerViewsFor } from '@/lib/jury-product/services/provider-boundary';
 import { canDeleteConnection, isGithubConnection } from '@/lib/jury-product/services/connection-delete/delete';
 import { loadDeletedConnectionMeta } from '@/lib/jury-product/services/connection-delete/deleted-view';
-import { getJuryEntry } from '@/lib/jury-product/session';
+import { getJuryEntry, redirectIfSignupHeld } from '@/lib/jury-product/session';
 import { ServiceOperationsList } from '../service-operations-ui';
 import { canShowWrite, JuryChrome } from '../ui';
 import { loadJuryShell, readJurySessionEmail } from '../load';
@@ -16,12 +16,13 @@ export default async function JuryServicesPage({
   searchParams: Promise<{ result?: string | string[]; filter?: string | string[] }>;
 }) {
   const entry = await getJuryEntry();
+  redirectIfSignupHeld(entry);
   if (!entry.ok && entry.reason === 'EMAIL_UNVERIFIED') {
     return <JuryEmailNotice email={await readJurySessionEmail()} />;
   }
   if (!entry.ok && entry.reason === 'UNAUTHENTICATED') redirect(juryLoginHref('/jury/services'));
   if (!entry.ok && entry.reason === 'NO_MEMBERSHIP') redirect(juryHref('/organization/create'));
-  const { actor, view, notice } = await loadJuryShell(searchParams);
+  const { actor, view, notice, screenFollow = {} } = await loadJuryShell(searchParams);
   const filter = (await searchParams).filter;
   const showDeleted = (Array.isArray(filter) ? filter[0] : filter) === 'deleted';
   const operations = actor.ok ? await loadServiceOperations(actor) : null;
@@ -50,6 +51,8 @@ export default async function JuryServicesPage({
           discoveryConnectionIds: view.discoveries.map((row) => row.connectionId),
           evidenceConnectionIds: view.evidence.map((row) => row.connectionId),
         }) : {}}
+        links={actor.ok && view ? Object.fromEntries(view.connections.filter((row) => row.tenantId === actor.tenantId).map((row) => [row.id, { serviceId: row.serviceId, connectionKind: row.connectionKind }])) : {}}
+        screenFollow={screenFollow}
       />
     </JuryChrome>
   );

@@ -2,7 +2,10 @@
  * I-063: 화면 심사 tab. Server component; READ_ONLY_ACCOUNT connections only. Shows the latest audit per area and
  * viewport (no overall score), findings with page/viewport, masked screenshots (signed 5-minute links) and history.
  */
+import Link from 'next/link';
 import * as React from 'react';
+import { juryHref } from '@/lib/jury-product/jury-url';
+import { auditStopFocus, guidanceNeedsScope, serviceFocusHref, summaryStop } from '@/lib/jury-product/service-focus';
 import { shouldShowReadonlyAccountSection, READONLY_ACCOUNT_UI_ENABLED } from '@/lib/jury-product/services/readonly-account/flags';
 import { loadScreenAuditView } from '@/lib/jury-product/services/screen-audit/load';
 import {
@@ -52,6 +55,8 @@ export async function ScreenAuditSection(props: {
   accessMethod: string | null | undefined;
   /** I-099: role (connection.write + review.start) and the review.execute service grant. */
   canJuryReview?: boolean;
+  /** Metered organization with no committee review left. */
+  juryReviewBlocked?: boolean;
 }) {
   if (!shouldShowReadonlyAccountSection({ uiEnabled: READONLY_ACCOUNT_UI_ENABLED, accessMethod: props.accessMethod })) {
     return (
@@ -65,6 +70,8 @@ export async function ScreenAuditSection(props: {
   const latest = view.latest;
   const rows = latest ? areaRows(latest.summary) : [];
   const stop = latest ? stopText(latest.summary) : null;
+  const stopFocus = auditStopFocus(summaryStop(latest?.summary));
+  const scopeFix = latest && guidanceNeedsScope(latest.summary) ? serviceFocusHref(props.connectionId, 'scope') : null;
   const guidance = latest ? guidanceText(latest.summary) : [];
   const errorScreens = latest ? errorScreenRows(latest.summary) : [];
   const juryGate = latest
@@ -80,7 +87,7 @@ export async function ScreenAuditSection(props: {
   return (
     <section className={styles.resultCard} aria-labelledby="screen-audit-title">
       <div className={styles.resultCardHeader}>
-        <h2 id="screen-audit-title">화면 심사</h2>
+        <h2 id="screen-audit-title" className={styles.focusTarget}>화면 심사</h2>
         <ScreenAuditRunButton connectionId={props.connectionId} label={latest ? '새로 심사' : '화면 심사 시작'} variant="primary" icon={latest ? 'refresh' : 'play'} action={runScreenAuditAction} />
       </div>
       <BuildVersionNotice build={currentBuildVersion()} className={styles.muted} />
@@ -91,12 +98,16 @@ export async function ScreenAuditSection(props: {
       </ul>
       {latest ? (
         <>
-          <AuditJuryReviewButton
-            connectionId={props.connectionId}
-            disabledReason={juryGate && !juryGate.ok ? juryGate.text : null}
-            start={startAuditJuryReviewAction}
-            poll={pollAuditJuryReviewAction}
-          />
+          {props.juryReviewBlocked ? (
+            <p>위원 심사 횟수가 없어요. <Link className={styles.inline} href={juryHref('/billing')}>이용권 신청</Link></p>
+          ) : (
+            <AuditJuryReviewButton
+              connectionId={props.connectionId}
+              disabledReason={juryGate && !juryGate.ok ? juryGate.text : null}
+              start={startAuditJuryReviewAction}
+              poll={pollAuditJuryReviewAction}
+            />
+          )}
           <h3 className={styles.resultSubhead}>
             최근 심사
             <span className={styles.resultMeta}>{formatKst(latest.createdAt)}</span>
@@ -128,10 +139,11 @@ export async function ScreenAuditSection(props: {
               <p>다시 확인하지 못한 화면의 문제는 “고쳐짐”으로 세지 않아요.</p>
             </div>
           ) : null}
-          {stop ? <p role="note">{stop}</p> : null}
+          {stop ? <p role="note">{stop}{stopFocus ? <> <Link className={styles.inline} href={serviceFocusHref(props.connectionId, stopFocus)}>{stopFocus === 'scope' ? '범위 설정으로 이동' : '계정 설정으로 이동'}</Link></> : null}</p> : null}
           {guidance.map((g) => (
             <p key={g} role="note">
               {g}
+              {scopeFix && g.includes('허용 출처') ? <> <Link className={styles.inline} href={scopeFix}>범위 설정으로 이동</Link></> : null}
             </p>
           ))}
           {errorScreens.length > 0 ? (

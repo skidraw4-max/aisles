@@ -3,8 +3,10 @@ import { JuryEmailNotice } from '@/components/jury/JuryEmailNotice';
 import { JuryLanding } from '@/components/jury/JuryLanding';
 import { juryEntrySurface } from '@/components/jury/entry';
 import { juryHref } from '@/lib/jury-product/jury-url';
+import { activityLabels } from '@/lib/jury-product/product-shell';
 import { JuryChrome, DashboardBody } from './ui';
-import { loadJuryShell, readJurySessionEmail } from './load';
+import { ReviewCreditNotice } from './review-credit-notice';
+import { loadJuryShell, loadUsernames, readJurySessionEmail } from './load';
 
 export default async function JuryDashboardPage({
   searchParams,
@@ -21,7 +23,8 @@ export default async function JuryDashboardPage({
   }
   return (
     <JuryChrome actor={actor} notice={notice}>
-      {view ? <DashboardBody view={view} /> : null}
+      {actor.ok && view ? <ReviewCreditNotice tenantId={actor.tenantId} /> : null}
+      {view ? <DashboardBody view={view} labels={activityLabels(view, await loadUsernames(view.audit.map((event) => event.actor)))} /> : null}
     </JuryChrome>
   );
 }

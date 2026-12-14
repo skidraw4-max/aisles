@@ -15,6 +15,7 @@ import {
   jurySignupIssueMessage,
   validateJurySignup,
 } from '@/lib/jury-product/jury-signup';
+import { JuryLegalFooter } from '@/components/jury/JuryLegalFooter';
 import { JuryUserManualLinks } from '@/components/jury/JuryUserManualLinks';
 import { juryEmailVerificationDestination, juryHref, juryOAuthRedirect, safeJuryNext } from '@/lib/jury-product/jury-url';
 import { JuryEmailNotice } from './JuryEmailNotice';
@@ -29,12 +30,13 @@ export function JurySignupForm({ returnQuery }: { returnQuery?: string | null })
   const [confirmPassword, setConfirmPassword] = useState('');
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   const handleSignup = async (event: React.FormEvent) => {
     event.preventDefault();
     setMessage(null);
-    const issue = validateJurySignup({ email, password, confirmPassword });
+    const issue = validateJurySignup({ email, password, confirmPassword, termsAccepted });
     if (issue) {
       setMessage(jurySignupIssueMessage(issue));
       return;
@@ -90,6 +92,10 @@ export function JurySignupForm({ returnQuery }: { returnQuery?: string | null })
 
   const handleGoogle = async () => {
     setMessage(null);
+    if (!termsAccepted) {
+      setMessage(jurySignupIssueMessage('terms_required'));
+      return;
+    }
     setLoading(true);
     try {
       const callback = juryOAuthRedirect(getAuthCallbackSiteUrl(), returnQuery);
@@ -134,6 +140,7 @@ export function JurySignupForm({ returnQuery }: { returnQuery?: string | null })
               onChange={(event) => setPassword(event.target.value)}
               required
             />
+            <span>6자 이상</span>
           </label>
           <label className={styles.field}>
             비밀번호 확인
@@ -145,6 +152,16 @@ export function JurySignupForm({ returnQuery }: { returnQuery?: string | null })
               onChange={(event) => setConfirmPassword(event.target.value)}
               required
             />
+          </label>
+          <label className={styles.consent}>
+            <input
+              type="checkbox"
+              name="termsAccepted"
+              checked={termsAccepted}
+              onChange={(event) => setTermsAccepted(event.target.checked)}
+              required
+            />{' '}
+            <Link href={juryHref('/legal/terms')}>Jury 이용약관</Link>과 <Link href={juryHref('/legal/privacy')}>개인정보 안내</Link>에 동의해요.
           </label>
           {message ? <p className={styles.alert} role="alert">{message}</p> : null}
           <button className={styles.primary} type="submit" disabled={loading}>
@@ -164,6 +181,7 @@ export function JurySignupForm({ returnQuery }: { returnQuery?: string | null })
         </p>
         <JuryUserManualLinks variant="auth" />
       </div>
+      <JuryLegalFooter tone="entry" />
     </section>
   );
 }

@@ -1,5 +1,12 @@
 .shell {
   min-height: 100vh;
-  background: #070b14;
-  color: #e7edf5;
+  background: #F4EFE6;
+  color: #142033;
+  color-scheme: light;
+}
+
+:global(html):has(.shell),
+:global(body):has(.shell) {
+  background-color: #F4EFE6;
+  color-scheme: light;
 }

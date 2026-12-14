@@ -15,6 +15,8 @@ import {
 } from '@/lib/jury-product/services/readonly-account/result-text';
 import { consentStepDone, reconsentNeeded, resultNeedsReconsent } from '@/lib/jury-product/services/readonly-account/flow';
 import type { LatestObservationRun } from '@/lib/jury-product/services/readonly-account/latest-observation';
+import { useAccountDialogLock } from './account-connect-dialog-state';
+import { juryHref } from '@/lib/jury-product/jury-url';
 import {
   AUTH_ORIGIN_HELP,
   BLOCKED_REQUESTS_NOTE,
@@ -61,6 +63,7 @@ export type ReadOnlyAccountCredentialFormProps = {
     primary?: string;
     big?: string;
     summary?: string;
+    focus?: string;
   };
   /** I-054: 'stepper' = guided ①②③ with stored scope; 'legacy' (default) = re-entry form for consents without stored scope. */
   mode?: 'stepper' | 'legacy';
@@ -68,6 +71,8 @@ export type ReadOnlyAccountCredentialFormProps = {
   scope?: StoredScopeView | null;
   /** I-054: login plan saved with the current consent (no secrets). */
   login?: StoredLoginView | null;
+  /** Step ids used by service action links. Dialog copies leave this off. */
+  anchors?: boolean;
 };
 
 export type StoredScopeView = { allowedOrigins: string[]; authOrigins: string[]; paths: string[] };
@@ -81,13 +86,17 @@ export function formatKst(iso: string): string {
 
 const noop: ReadonlyAccountFormAction = () => null;
 
-export function LatestObservationResult(props: { run: LatestObservationRun | null | undefined }) {
+export function LatestObservationResult(props: { run: LatestObservationRun | null | undefined; emptyHref?: string }) {
   const run = props.run;
   return (
     <div>
       <h4>최근 관찰 결과</h4>
       {!run ? (
-        <p>아직 저장된 관찰 결과가 없어요.</p>
+        props.emptyHref ? (
+          <p>화면 심사에서 이어서 확인합니다. <a href={props.emptyHref}>화면 심사</a></p>
+        ) : (
+          <p>아직 저장된 관찰 결과가 없어요.</p>
+        )
       ) : (
         <>
           <p>
@@ -207,6 +216,7 @@ function LegacyReadOnlyAccountForm(props: ReadOnlyAccountCredentialFormProps & {
   React.useEffect(() => {
     if (credentialResult?.ok) setEditingCredential(false);
   }, [credentialResult]);
+  useAccountDialogLock(observationPending);
   const classes = props.classes ?? {};
   const enabled = props.enabled;
   const consentDone = Boolean(props.consentAccepted) && !(consentResult?.ok ? [] : [credentialResult, observationResult]).some(resultNeedsReconsent);
@@ -368,11 +378,11 @@ const DEFAULT_LOGIN: StoredLoginView = {
   successPathPrefix: '/',
 };
 
-/** I-054: which step is open when nothing is being edited. */
-export function currentReadonlyStep(input: { scope?: StoredScopeView | null; stored?: unknown; login?: StoredLoginView | null; reconsent?: boolean }): StepNo {
+/** I-054: which step is open when nothing is being edited. 'ready' means scope, account, and login are saved. */
+export function currentReadonlyStep(input: { scope?: StoredScopeView | null; stored?: unknown; login?: StoredLoginView | null; reconsent?: boolean }): StepNo | 'ready' {
   if (!input.scope || input.reconsent) return 1;
   if (!input.stored || !input.login) return 2;
-  return 3;
+  return 'ready';
 }
 
 export function scopeSummaryText(scope: StoredScopeView): string {
@@ -383,8 +393,9 @@ export function scopeSummaryText(scope: StoredScopeView): string {
   return `${first ?? ''}${more}${auth}${paths}`;
 }
 
-function Pill(props: { no: StepNo; label: string; state: 'done' | 'current' | 'locked'; c: FieldClasses }) {
-  const cls = [props.c.pill, props.state === 'done' ? props.c.pillDone : props.state === 'current' ? props.c.pillCurrent : props.c.pillLocked].filter(Boolean).join(' ');
+function Pill(props: { no: StepNo; label: string; state: 'done' | 'current' | 'locked' | 'optional'; c: FieldClasses }) {
+  const tone = props.state === 'done' ? props.c.pillDone : props.state === 'current' ? props.c.pillCurrent : props.state === 'locked' ? props.c.pillLocked : undefined;
+  const cls = [props.c.pill, tone].filter(Boolean).join(' ');
   const mark = ['①', '②', '③'][props.no - 1];
   return (
     <li className={cls} aria-current={props.state === 'current' ? 'step' : undefined} data-state={props.state}>
@@ -402,6 +413,7 @@ function Pill(props: { no: StepNo; label: string; state: 'done' | 'current' | 'l
 export function ReadOnlyAccountStepper(props: ReadOnlyAccountCredentialFormProps) {
   const id = React.useId();
   const c = props.classes ?? {};
+  const anchors = props.anchors;
   const enabled = props.enabled;
   const scope = props.scope ?? null;
   const login = props.login ?? null;
@@ -430,14 +442,23 @@ export function ReadOnlyAccountStepper(props: ReadOnlyAccountCredentialFormProps
   React.useEffect(() => {
     if (credentialResult?.ok) {
       setEditing(null);
-      setNotice('계정과 로그인 주소를 저장했어요. 이제 ③ 관찰을 실행하세요.');
+      setNotice('계정과 로그인 주소를 저장했어요. 화면 심사를 시작하세요.');
     }
   }, [credentialResult]);
   React.useEffect(() => {
     if (isLoginFailure(observationResult)) setAdvancedOpen(true);
   }, [observationResult]);
-  const open: StepNo = current === 1 ? 1 : editing ?? current;
-  const state = (n: StepNo): 'done' | 'current' | 'locked' => (n === open ? 'current' : n < current ? 'done' : 'locked');
+  useAccountDialogLock(observationPending);
+  const setupDone = current === 'ready';
+  const open: StepNo | null = setupDone ? (editing === 1 || editing === 2 ? editing : null) : current === 1 ? 1 : (editing ?? current);
+  const state = (n: StepNo): 'done' | 'current' | 'locked' | 'optional' => {
+    if (current === 'ready') {
+      if (open === n) return 'current';
+      if (n < 3) return 'done';
+      return 'optional';
+    }
+    return n === open ? 'current' : n < current ? 'done' : 'locked';
+  };
   const consentError = consentResult && !consentResult.ok ? readonlyAccountReasonText(consentResult.reason) : null;
   const credentialError = credentialResult && !credentialResult.ok ? readonlyAccountReasonText(credentialResult.reason) : null;
   const observationMessage = observationResult ? resultText(observationResult, '관찰을 완료했어요.') : null;
@@ -462,7 +483,7 @@ export function ReadOnlyAccountStepper(props: ReadOnlyAccountCredentialFormProps
         </p>
       ) : null}
 
-      <div className={c.step} data-step="1" data-state={state(1)}>
+      <div id={anchors ? 'scope' : undefined} className={[c.step, anchors ? c.focus : ''].filter(Boolean).join(' ')} data-step="1" data-state={state(1)}>
         <h4>① 범위</h4>
         {open === 1 ? (
           <form autoComplete="off" action={consentFormAction}>
@@ -514,7 +535,7 @@ export function ReadOnlyAccountStepper(props: ReadOnlyAccountCredentialFormProps
         ) : null}
       </div>
 
-      <div className={c.step} data-step="2" data-state={state(2)}>
+      <div id={anchors ? 'account' : undefined} className={[c.step, anchors ? c.focus : ''].filter(Boolean).join(' ')} data-step="2" data-state={state(2)}>
         <h4>② 계정</h4>
         {open === 2 ? (
           <form autoComplete="off" action={credentialFormAction}>
@@ -560,7 +581,7 @@ export function ReadOnlyAccountStepper(props: ReadOnlyAccountCredentialFormProps
             </div>
             {credentialError ? <p role="alert">{credentialError}</p> : null}
           </form>
-        ) : current > 2 && stored ? (
+        ) : (current === 'ready' || current > 2) && stored ? (
           <p className={c.summary}>
             ✓ 계정 {stored.usernameHint} · 만료 {formatKst(stored.expiresAt)}
             {login ? ` · 로그인 ${login.loginUrl}` : ''} {editButton(2, '교체')}
@@ -568,43 +589,56 @@ export function ReadOnlyAccountStepper(props: ReadOnlyAccountCredentialFormProps
         ) : (
           <p className={c.help}>① 범위에 동의하면 입력할 수 있어요.</p>
         )}
-        {current > 2 && stored && usesDefaultLoginSelectors(login) ? (
+        {(current === 'ready' || current > 2) && stored && usesDefaultLoginSelectors(login) ? (
           <p className={c.help} role="note">
             {DEFAULT_SELECTOR_WARNING}
           </p>
         ) : null}
       </div>
 
-      <div className={c.step} data-step="3" data-state={state(3)} id="observe">
+      {current === 'ready' ? (
+        <>
+          <p className={c.help}>계정과 로그인 주소를 저장했어요. 화면 심사를 시작하세요.</p>
+          <p>
+            <a className={c.primary ?? c.button} href={`${juryHref(`/services/${props.connectionId}`, { tab: 'screen' })}#screen-audit-title`}>화면 심사 시작</a>
+          </p>
+        </>
+      ) : null}
+      <div className={[c.step, anchors ? c.focus : ''].filter(Boolean).join(' ')} data-step="3" data-state={state(3)} id="observe">
         <h4>③ 관찰</h4>
-        {open === 3 ? (
-          <form action={observationFormAction}>
-            <input type="hidden" name="connectionId" value={props.connectionId} />
-            <button type="submit" className={[c.primary ?? c.button, c.big].filter(Boolean).join(' ')} disabled={!enabled || observationPending} aria-busy={observationPending}>
-              {observationPending ? '관찰 중…' : '▶ 관찰 실행'}
-            </button>
-            {observationPending ? (
-              <p role="status">로그인한 뒤 화면을 조회하고 있어요. 3~4분 걸릴 수 있으니 이 화면을 닫지 마세요.</p>
-            ) : null}
-            {observationMessage && !observationPending ? (
-              <p role="status" className={observationResult?.ok && observationResult.summary?.ok !== false ? c.success : undefined}>
-                {observationMessage} <a href={`/jury/services/${props.connectionId}?tab=results`}>관찰 결과 보기</a>
-              </p>
-            ) : null}
-            {!observationResult && props.latestRun ? (
-              <p className={c.help}>
-                최근 관찰 {formatKst(props.latestRun.observedAt)} · {props.latestRun.ok ? '성공' : '중단'} · 관찰 페이지 {props.latestRun.pagesObserved}개{' '}
-                <a href={`/jury/services/${props.connectionId}?tab=results`}>관찰 결과 보기</a>
-              </p>
-            ) : null}
+        {current === 'ready' ? (
+          <>
             <details>
-              <summary>관찰 방식 자세히</summary>
-              <p>저장된 계정으로 한 번 로그인한 뒤 관찰 경로와 자동으로 찾은 메뉴를 조회만 해요. 입력·수정·삭제 요청은 차단돼요.</p>
-              <p>{AUTO_DISCOVERY_NOTE}</p>
+              <summary>미리 관찰하기</summary>
+              <form action={observationFormAction}>
+                <input type="hidden" name="connectionId" value={props.connectionId} />
+                <button type="submit" className={c.button} disabled={!enabled || observationPending} aria-busy={observationPending}>
+                  {observationPending ? '관찰 중…' : '▶ 관찰 실행'}
+                </button>
+                {observationPending ? (
+                  <p role="status">로그인한 뒤 화면을 조회하고 있어요. 3~4분 걸릴 수 있으니 이 화면을 닫지 마세요.</p>
+                ) : null}
+                {observationMessage && !observationPending ? (
+                  <p role="status" className={observationResult?.ok && observationResult.summary?.ok !== false ? c.success : undefined}>
+                    {observationMessage} <a href={`/jury/services/${props.connectionId}?tab=results`}>관찰 결과 보기</a>
+                  </p>
+                ) : null}
+                {!observationResult && props.latestRun ? (
+                  <p className={c.help}>
+                    최근 관찰 {formatKst(props.latestRun.observedAt)} · {props.latestRun.ok ? '성공' : '중단'} · 관찰 페이지 {props.latestRun.pagesObserved}개{' '}
+                    <a href={`/jury/services/${props.connectionId}?tab=results`}>관찰 결과 보기</a>
+                  </p>
+                ) : null}
+                <details>
+                  <summary>관찰 방식 자세히</summary>
+                  <p>저장된 계정으로 한 번 로그인한 뒤 관찰 경로와 자동으로 찾은 메뉴를 조회만 해요. 입력·수정·삭제 요청은 차단돼요.</p>
+                  <p>{AUTO_DISCOVERY_NOTE}</p>
+                </details>
+              </form>
             </details>
-          </form>
+          </>
         ) : (
-          <p className={c.help}>② 계정을 저장하면 실행할 수 있어요.</p>
+          <p className={c.help}>② 계정을 저장하면 실행할 수 있어요. 관찰은 선택이고, 화면 심사가 같은 로그인을 사용해요.</p>
         )}
       </div>
     </section>

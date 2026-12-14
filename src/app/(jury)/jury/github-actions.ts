@@ -114,9 +114,13 @@ export async function reviewGithubEvidence(formData: FormData): Promise<void> {
   const connectionId = String(formData.get('connectionId') ?? '');
   let code = 'unavailable';
   try {
+    const { prisma } = await import('@/lib/prisma');
+    const { resolvedDomainForConnection } = await import('@/lib/jury-product/domain-persona-store');
+    const domainPersona = actor.ok ? await resolvedDomainForConnection(prisma, actor.tenantId, connectionId) : null;
     const reviewed = await startGithubRepositoryReview({
       actor,
       connectionId,
+      domainPersonaId: domainPersona?.id ?? null,
       execute: async (pack) => {
         const { callFrozenReviewPipeline } = await import('@/lib/jury-product/review-core');
         const { createGeminiReviewBoardLlm } = await import('@/lib/ai-review-board');
@@ -128,6 +132,7 @@ export async function reviewGithubEvidence(formData: FormData): Promise<void> {
           rootDir: JURY_PRODUCT_DATA_ROOT,
           evidence: pack,
           llm: createGeminiReviewBoardLlm(key.key),
+          domainPersona,
         });
       },
     });

@@ -41,6 +41,7 @@ export function JuryInvitationForm() {
   return (
     <form className={styles.form} onSubmit={handleInvite}>
       <h2 className={styles.loginTitle}>구성원 초대</h2>
+      <p>대기 중인 초대는 만료일까지 쓸 수 있어요. 이 화면에서는 초대를 취소할 수 없어요.</p>
       <label className={styles.field}>
         이메일
         <input
@@ -64,7 +65,7 @@ export function JuryInvitationForm() {
       {invitationUrl ? (
         <label className={styles.field}>
           초대 링크
-          <input readOnly value={invitationUrl} aria-label="Invitation link" />
+          <input readOnly value={invitationUrl} aria-label="초대 링크" />
         </label>
       ) : null}
       <button className={styles.primary} type="submit" disabled={loading}>초대 보내기</button>

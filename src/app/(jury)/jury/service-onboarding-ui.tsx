@@ -59,7 +59,7 @@ export function AddServiceBody({ actor }: { actor: Extract<JuryActor, { ok: true
     <section className={styles.panel}>
       <p className={styles.eyebrow}>관리 · 서비스 연결</p>
       <h2 className={styles.pageTitle}>서비스 연결</h2>
-      <p className={styles.muted}>{MOCK_ONBOARDING_SERVICE.description}</p>
+      <p className={styles.muted}>이름과 식별 정보를 입력하면 연결이 만들어져요. 연결만으로 심사는 시작되지 않아요.</p>
       <ol className={styles.stepper} aria-label="서비스 연결 단계">
         <li className={styles.stepActive}><strong>1</strong><span>서비스 정보 입력</span></li>
         <li><strong>2</strong><span>연결 확인</span></li>
@@ -68,25 +68,28 @@ export function AddServiceBody({ actor }: { actor: Extract<JuryActor, { ok: true
         <input type="hidden" name="adapterKey" value={MOCK_ONBOARDING_SERVICE.adapterKey} />
         <input type="hidden" name="tenantId" value="client-supplied-tenant" />
         <label>
-          서비스 이름
-          <input className={styles.field} name="displayName" required autoComplete="off" placeholder="예: 우리 쇼핑몰 웹" />
-        </label>
-        <label>
-          서비스 식별 정보
-          <input className={styles.field} name="serviceKey" required autoComplete="off" placeholder="예: shop-web 또는 https://shop.example.com" />
-        </label>
-        <label>
-          연결 방식
+          1. 연결 방식
           <select className={styles.field} name="accessMethod" defaultValue={methods[0]?.value} required>
             {methods.map((method) => (
               <option key={method.value} value={method.value}>{method.label}</option>
             ))}
           </select>
         </label>
-        <p className={styles.muted}>GitHub 저장소는 <Link className={styles.inline} href={juryHref('/services/github')}>GitHub 연결</Link>에서 연결해요.</p>
-        {/* UX stage 2: the connection reference is not a user decision; fill a fixed non-secret pointer. */}
+        {methods.map((method) => (
+          <p key={method.value} className={styles.muted}>{method.label}: {method.description}</p>
+        ))}
+        <p className={styles.muted}>서비스 화면에서 확인, 접근 범위, 자료 수집 순서로 이어져요. 심사는 그 다음입니다.</p>
+        <label>
+          2. 서비스 이름
+          <input className={styles.field} name="displayName" required autoComplete="off" placeholder="예: 우리 쇼핑몰 웹" />
+        </label>
+        <label>
+          서비스 식별 정보
+          <input className={styles.field} name="serviceKey" required autoComplete="off" placeholder="예: shop-web 또는 https://shop.example.com" />
+        </label>
         <input type="hidden" name="credentialRef" value="manual-entry" />
         <OnboardingSubmit label="연결 만들기" pendingLabel="연결 중" />
+        <p className={styles.muted}>저장소는 이 양식이 아니라 <Link className={styles.inline} href={juryHref('/services/github')}>GitHub 연결</Link>에서 연결해요.</p>
       </form>
     </section>
   );
@@ -131,7 +134,6 @@ export function ServiceDetailBody({
       <details className={styles.technicalDetails}>
         <summary>관리자용 기술 정보</summary>
         <p>연결 방식 <StatusBadge status={connection.accessMethod}>{displayText(connection.accessMethod)}</StatusBadge></p>
-        <p>연결 어댑터 {github ? 'github' : MOCK_ONBOARDING_SERVICE.adapterKey}</p>
         <p>연결 정보 참조 {detail.credentialLabel}</p>
         <p>수정일 {formatKstFull(connection.updatedAt)}</p>
       </details>
@@ -146,8 +148,6 @@ export function ServiceDetailBody({
         <InfoRow label="확인 상태" status={<StatusBadge status={detail.discoveryStatus}>{displayText(detail.discoveryStatus)}</StatusBadge>} />
         {discovery ? (
           <>
-            {/* I-049: READ_ONLY_ACCOUNT does not use the mock discovery adapter; hide the misleading name. */}
-            {connection.accessMethod === 'READ_ONLY_ACCOUNT' ? null : <InfoRow label="어댑터" value={github && !synthetic ? 'GitHubRepositoryDiscovery' : 'MockDiscoveryAdapter'} />}
             <InfoRow label="탐색 시각" value={formatKstFull(discovery.exploredAt)} />
             <InfoRow label="자원" value={`${surfaceLabels(discovery.surfaces)} · ${discovery.menus.map(discoveryMenuText).join(', ')}`} />
             <InfoRow label="데이터 원천" value={dataSourceLabels(discovery.dataSources)} />
@@ -289,12 +289,10 @@ export function ServiceDetailBody({
           {row.decision ? <p>결론 {displayText(row.decision)}</p> : null}
           {row.completedAt ? <p>완료 시각 {formatKstFull(row.completedAt)}</p> : null}
           {row.summary ? (
-            <>
-              <p>
-                요약 <span lang="en">{row.summary}</span>
-              </p>
-              <p className={styles.muted}>요약은 AI 심사 원문(영어)을 그대로 보여줘요.</p>
-            </>
+            <details className={styles.technicalDetails}>
+              <summary>원문 보기</summary>
+              <p lang="en">{row.summary}</p>
+            </details>
           ) : null}
           {row.decision ? <p>주요 문제 {summarizeProblems(row.decision, row.topProblems).items.join(', ') || summarizeProblems(row.decision, row.topProblems).emptyText}</p> : null}
           {row.expectedUserEffect ? <p>예상 사용자 영향 {row.expectedUserEffect}</p> : null}

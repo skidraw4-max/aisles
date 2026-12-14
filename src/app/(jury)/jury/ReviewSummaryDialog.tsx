@@ -5,13 +5,13 @@ import styles from './jury.module.css';
 import { StatusBadge, buttonClass } from './jury-controls';
 import { shortId } from './review-summary-format';
 
-export function CopyIdButton({ value }: { value: string }) {
+export function CopyIdButton({ value, label = '심사 근거 ID 복사' }: { value: string; label?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
       type="button"
       className={buttonClass('ghost')}
-      aria-label={copied ? '복사됨' : '심사 근거 ID 복사'}
+      aria-label={copied ? '복사됨' : label}
       title={copied ? '복사됨' : '전체 ID 복사'}
       onClick={() => {
         void navigator.clipboard?.writeText(value).then(() => {
@@ -40,7 +40,7 @@ export function ReviewSummaryDialog(props: ReviewSummaryDialogProps) {
   const close = () => ref.current?.close();
   return (
     <>
-      <button type="button" className={buttonClass('secondary')} onClick={() => ref.current?.showModal()} aria-haspopup="dialog">
+      <button type="button" className={`${buttonClass('secondary')} ${styles.reviewDetailButton}`} onClick={() => ref.current?.showModal()} aria-haspopup="dialog">
         상세보기
       </button>
       <dialog
@@ -68,10 +68,14 @@ export function ReviewSummaryDialog(props: ReviewSummaryDialogProps) {
               </>
             ) : null}
           </p>
-          <div className={styles.summaryDialogBody} lang="en">{props.summary || '요약이 없어요.'}</div>
-          <p className={styles.muted}>영문 요약이에요. 브라우저 번역 기능으로 한국어로 볼 수 있어요.</p>
+          <div className={styles.summaryDialogBody}>
+            <details>
+              <summary>원문 보기</summary>
+              <div lang="en">{props.summary || '요약이 없어요.'}</div>
+            </details>
+          </div>
           <div className={styles.summaryDialogFooter}>
-            <a className={styles.inline} href={props.detailHref}>심사 상세로 이동</a>
+            <a className={buttonClass('primary')} href={props.detailHref}>심사 상세로 이동</a>
             <button type="button" className={buttonClass('ghost')} onClick={close}>닫기</button>
           </div>
         </div>

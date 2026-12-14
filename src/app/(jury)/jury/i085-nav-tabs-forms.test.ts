@@ -58,7 +58,9 @@ test('tabs: unavailable areas are hidden unless active', () => {
   assert.deepEqual(visibleServiceTabs(['screen'], 'overview').map((t) => t.key), SERVICE_TABS.map((t) => t.key).filter((k) => k !== 'screen'));
   assert.ok(visibleServiceTabs(['screen'], 'screen').some((t) => t.key === 'screen'));
   assert.equal(visibleServiceTabs([], 'overview').length, SERVICE_TABS.length);
-  assert.match(read('services/[connectionId]/page.tsx'), /shouldShowReadonlyAccountSection\(\{ uiEnabled: READONLY_ACCOUNT_UI_ENABLED, accessMethod \}\) \? \[\] : \['screen'\]/);
+  assert.match(read('services/[connectionId]/page.tsx'), /hidden=\{\[\]\}/);
+  assert.match(read('services/[connectionId]/page.tsx'), /화면 접근 연결을 추가해 주세요/);
+  assert.match(read('services/[connectionId]/page.tsx'), /connectionForKind\(siblings, 'SCREEN'\)/);
 });
 
 test('forms: surface-2 inputs, 2px accent focus ring, 13px labels, fail-colored errors, dark autofill', () => {

@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { JuryEmailNotice } from '@/components/jury/JuryEmailNotice';
 import { juryHref, juryLoginHref } from '@/lib/jury-product/jury-url';
-import { getJuryEntry } from '@/lib/jury-product/session';
+import { getJuryEntry, redirectIfSignupHeld } from '@/lib/jury-product/session';
 import { canManageServiceAccess, highestServicePermission } from '@/lib/jury-product/service-member-management';
 import { listUserServiceGrants } from '@/lib/jury-product/service-feature-guard';
 import { publicGithubConfiguration } from '@/lib/jury-product/services/github/config';
@@ -48,6 +48,7 @@ export default async function GithubServicePage({
   searchParams: Promise<{ result?: string | string[] }>;
 }) {
   const entry = await getJuryEntry();
+  redirectIfSignupHeld(entry);
   if (!entry.ok && entry.reason === 'EMAIL_UNVERIFIED') {
     return <JuryEmailNotice email={await readJurySessionEmail()} />;
   }

@@ -14,7 +14,7 @@ export function CollectPeriodFields() {
         종료일
         <input className={styles.field} type="date" name="periodEnd" defaultValue={period.end} max={period.today} required />
       </label>
-      <p className={styles.muted}>Asia/Seoul 기준 · 최대 92일 · 기본값은 어제까지 7일</p>
+      <p className={styles.muted}>한국 시간 기준 · 최대 92일 · 기본값은 어제까지 7일</p>
     </>
   );
 }

@@ -11,7 +11,7 @@ import { juryHref, juryLoginHref } from '@/lib/jury-product/jury-url';
 import { juryRoleLabel } from '@/lib/jury-product/member-management';
 import { canManageServiceAccess, SERVICE_PERMISSION_LABEL } from '@/lib/jury-product/service-member-management';
 import { listServiceAccess } from '@/lib/jury-product/service-member-db';
-import { getJuryEntry } from '@/lib/jury-product/session';
+import { getJuryEntry, redirectIfSignupHeld } from '@/lib/jury-product/session';
 import { JuryChrome } from '../../ui';
 import { PageHeader } from '../../page-layout';
 import { readJurySessionEmail } from '../../load';
@@ -24,6 +24,7 @@ export const metadata: Metadata = {
 
 export default async function JuryServiceAccessPage() {
   const entry = await getJuryEntry();
+  redirectIfSignupHeld(entry);
   if (!entry.ok && entry.reason === 'EMAIL_UNVERIFIED') {
     return <JuryEmailNotice email={await readJurySessionEmail()} />;
   }
@@ -34,7 +35,7 @@ export default async function JuryServiceAccessPage() {
   const services = actor.ok ? await listServiceAccess(actor.tenantId).catch(() => []) : [];
   return (
     <JuryChrome actor={actor}>
-      <PageHeader crumbs={[{ label: '홈', href: juryHref('/') }, { label: '관리' }, { label: '서비스 접근 권한' }]} title="서비스 접근 권한" />
+      <PageHeader crumbs={[{ label: '홈', href: juryHref('/') }, { label: '관리' }, { label: '서비스 접근 권한' }]} title="서비스 접근 권한" description="저장하면 이 서비스의 권한 칸이 바뀐 값으로 보여요." />
       {services.length === 0 ? <p className={listStyles.empty}>아직 연결된 서비스가 없어요.</p> : services.map((service) => (
         <section key={service.connectionId}>
           <h3>{service.displayName}</h3>
@@ -60,10 +61,10 @@ export default async function JuryServiceAccessPage() {
               <tbody>
                 {service.members.map((member) => (
                   <tr key={member.userId}>
-                    <td><span className={listStyles.ellipsisText} title={member.displayName ?? member.email}>{member.displayName ?? member.email}</span></td>
-                    <td><span className={listStyles.ellipsisText} title={member.email}>{member.email}</span></td>
-                    <td className={listStyles.nowrapCell}>{member.orgRole ? juryRoleLabel(member.orgRole) : '조직 구성원 아님'}</td>
-                    <td>
+                    <td data-label="구성원"><span className={listStyles.ellipsisText} title={member.displayName ?? member.email}>{member.displayName ?? member.email}</span></td>
+                    <td data-label="이메일"><span className={listStyles.ellipsisText} title={member.email}>{member.email}</span></td>
+                    <td data-label="조직 역할" className={listStyles.nowrapCell}>{member.orgRole ? juryRoleLabel(member.orgRole) : '조직 구성원 아님'}</td>
+                    <td data-label="권한">
                       {manage ? (
                         <div className={listStyles.actionCell}>
                           <JuryServicePermissionControl
@@ -81,7 +82,7 @@ export default async function JuryServiceAccessPage() {
                         </div>
                       ) : SERVICE_PERMISSION_LABEL[member.permission]}
                     </td>
-                    <td className={listStyles.nowrapCell}>{member.grantedAt ? member.grantedAt.slice(0, 16).replace('T', ' ') : ''}</td>
+                    <td data-label="부여됨" className={listStyles.nowrapCell}>{member.grantedAt ? member.grantedAt.slice(0, 16).replace('T', ' ') : ''}</td>
                   </tr>
                 ))}
               </tbody>

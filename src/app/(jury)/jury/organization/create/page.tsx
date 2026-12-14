@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { JuryEmailNotice } from '@/components/jury/JuryEmailNotice';
 import { JuryOrganizationForm } from '@/components/jury/JuryOrganizationForm';
 import { juryHref } from '@/lib/jury-product/jury-url';
-import { getJuryEntry } from '@/lib/jury-product/session';
+import { getJuryEntry, redirectIfSignupHeld } from '@/lib/jury-product/session';
 import { readJurySessionEmail } from '../../load';
 
 export const metadata: Metadata = {
@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 
 export default async function JuryOrganizationCreatePage() {
   const entry = await getJuryEntry();
+  redirectIfSignupHeld(entry);
   if (!entry.ok && entry.reason === 'EMAIL_UNVERIFIED') {
     return <JuryEmailNotice email={await readJurySessionEmail()} />;
   }

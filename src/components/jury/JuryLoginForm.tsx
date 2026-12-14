@@ -9,7 +9,10 @@ import { getAuthCallbackSiteUrl } from '@/lib/site-url';
 import { createClient } from '@/lib/supabase/client';
 import { syncPrismaUserWithAuth } from '@/lib/sync-prisma-user';
 import { ACCOUNT_EMAIL_CONFLICT_MESSAGE, runProfileSync } from '@/lib/auth/account-email-conflict';
+import { FORGOT_INVALID_EMAIL, FORGOT_RETRY, FORGOT_SENT, juryForgotPasswordMessage } from '@/lib/auth/forgot-password-message';
+import { JuryLegalFooter } from '@/components/jury/JuryLegalFooter';
 import { JuryUserManualLinks } from '@/components/jury/JuryUserManualLinks';
+import { juryLoginErrorMessage } from '@/lib/jury-product/jury-signup';
 import { juryHref, juryOAuthRedirect, jurySignupHref, jurySignupLink, safeJuryNext } from '@/lib/jury-product/jury-url';
 import styles from './jury-entry.module.css';
 
@@ -27,7 +30,10 @@ export function JuryLoginForm({ notice, returnQuery }: { notice?: string; return
     try {
       const supabase = createClient();
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
+      if (error) {
+        setMessage(juryLoginErrorMessage(error['message']));
+        return;
+      }
       if (!data.session) throw new Error('세션을 받지 못했어요.');
       const syncOutcome = await runProfileSync(
         syncPrismaUserWithAuth,
@@ -42,7 +48,7 @@ export function JuryLoginForm({ notice, returnQuery }: { notice?: string; return
       router.push(returnQuery ? safeJuryNext(returnQuery) : juryHref('/'));
       router.refresh();
     } catch (err: unknown) {
-      setMessage(err instanceof Error ? err.message : '로그인에 실패했어요.');
+      setMessage(juryLoginErrorMessage(err instanceof Error ? err['message'] : ''));
     } finally {
       setLoading(false);
     }
@@ -60,7 +66,36 @@ export function JuryLoginForm({ notice, returnQuery }: { notice?: string; return
         queryParams: { prompt: 'select_account' },
       });
     } catch (err: unknown) {
-      setMessage(err instanceof Error ? err.message : 'Google 계정으로 진행할 수 없어요.');
+      setMessage(juryLoginErrorMessage(err instanceof Error ? err['message'] : ''));
+      setLoading(false);
+    }
+  };
+
+  const handleForgot = async () => {
+    setMessage(null);
+    const address = email.trim();
+    if (!address) {
+      setMessage(FORGOT_INVALID_EMAIL);
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: address }),
+      });
+      const raw = await res.text();
+      let body: { code?: unknown; message?: unknown } = {};
+      try {
+        body = raw ? JSON.parse(raw) as { code?: unknown; message?: unknown } : {};
+      } catch {
+        body = {};
+      }
+      setMessage(juryForgotPasswordMessage(body.code, body.message));
+    } catch {
+      setMessage(FORGOT_RETRY);
+    } finally {
       setLoading(false);
     }
   };
@@ -94,8 +129,15 @@ export function JuryLoginForm({ notice, returnQuery }: { notice?: string; return
               required
             />
           </label>
-          {message ? <p className={styles.alert} role="alert">{message}</p> : null}
-          <button className={styles.primary} type="submit" disabled={loading}>
+          <button className={styles.forgot} type="button" onClick={() => void handleForgot()} disabled={loading}>
+            비밀번호 찾기
+          </button>
+          {message ? (
+            <p className={message === FORGOT_SENT ? styles.status : styles.alert} role={message === FORGOT_SENT ? 'status' : 'alert'}>
+              {message}
+            </p>
+          ) : null}
+          <button className={`${styles.primary} ${styles.loginPrimary}`} type="submit" disabled={loading}>
             로그인
           </button>
           <p className={styles.divider}>또는</p>
@@ -112,6 +154,7 @@ export function JuryLoginForm({ notice, returnQuery }: { notice?: string; return
         </p>
         <JuryUserManualLinks variant="auth" />
       </div>
+      <JuryLegalFooter tone="entry" />
     </section>
   );
 }

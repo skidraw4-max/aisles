@@ -8,6 +8,8 @@ import { isSafeRelativePath } from '@/lib/auth/auth-redirect';
 import { withEmailFlowMarker } from '@/lib/auth/auth-callback-error';
 import { syncPrismaUserWithAuth } from '@/lib/sync-prisma-user';
 import { ACCOUNT_EMAIL_CONFLICT_MESSAGE, runProfileSync } from '@/lib/auth/account-email-conflict';
+import { FORGOT_RETRY, juryForgotPasswordMessage } from '@/lib/auth/forgot-password-message';
+import { juryLoginErrorMessage } from '@/lib/jury-product/jury-signup';
 import { GoogleIcon } from '@/components/GoogleIcon';
 import styles from './AuthModal.module.css';
 
@@ -91,7 +93,7 @@ export function AuthModal({
       onAuthed();
       onClose();
     } catch (err: unknown) {
-      setMessage({ type: 'err', text: err instanceof Error ? err.message : '로그인에 실패했습니다.' });
+      setMessage({ type: 'err', text: juryLoginErrorMessage(err instanceof Error ? err['message'] : '') });
     } finally {
       setLoading(false);
     }
@@ -196,7 +198,7 @@ export function AuthModal({
     } catch (err: unknown) {
       setMessage({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Google 계정으로 진행할 수 없습니다.',
+        text: juryLoginErrorMessage(err instanceof Error ? err['message'] : 'Google 계정으로 진행할 수 없어요.'),
       });
       setLoading(false);
     }
@@ -213,21 +215,16 @@ export function AuthModal({
         body: JSON.stringify({ email: email.trim() }),
       });
       const raw = await res.text();
-      let data: { error?: string } = {};
+      let data: { code?: unknown; message?: unknown } = {};
       try {
-        data = raw ? (JSON.parse(raw) as { error?: string }) : {};
+        data = raw ? (JSON.parse(raw) as { code?: unknown; message?: unknown }) : {};
       } catch {
-        /* 비 JSON(프록시 HTML 등) */
+        data = {};
       }
-      if (!res.ok) {
-        throw new Error(data.error || raw?.slice(0, 160) || '요청에 실패했습니다.');
-      }
-      setMessage({
-        type: 'ok',
-        text: '입력하신 이메일로 비밀번호 변경 링크를 보냈습니다. 메일함(스팸함)을 확인한 뒤 링크를 눌러 새 비밀번호를 설정해 주세요.',
-      });
-    } catch (err: unknown) {
-      setMessage({ type: 'err', text: err instanceof Error ? err.message : '요청에 실패했습니다.' });
+      const text = juryForgotPasswordMessage(data.code, data.message);
+      setMessage({ type: data.code === 'sent' ? 'ok' : 'err', text });
+    } catch {
+      setMessage({ type: 'err', text: FORGOT_RETRY });
     } finally {
       setLoading(false);
     }

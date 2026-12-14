@@ -3,8 +3,8 @@
   padding: 0.55rem 0.7rem;
   border: 1px solid rgba(158, 182, 222, 0.35);
   border-radius: 2px;
-  background: #0b1220;
-  color: #e7edf5;
+  background: #ffffff;
+  color: #10233f;
   font: inherit;
   font-size: 1rem;
 }
@@ -22,7 +22,7 @@
 .table td {
   height: 44px;
   padding: 0.5rem 14px;
-  border-bottom: 1px solid var(--jury-border, #24364f);
+  border-bottom: 1px solid var(--jury-border, #d5deea);
   text-align: left;
   vertical-align: middle;
   overflow-wrap: anywhere;
@@ -30,15 +30,15 @@
 
 /* I-087: unified table header (surface-2, 12px muted, AA). */
 .table th {
-  color: var(--jury-text-muted, #a8b5c9);
-  background: var(--jury-surface-2, #132238);
+  color: var(--jury-text-muted, #4d627d);
+  background: var(--jury-surface-2, #f7f9fc);
   font-size: 12px;
   font-weight: 700;
 }
 
 .empty {
   margin-top: 1rem;
-  color: var(--jury-text-muted, #a8b5c9);
+  color: var(--jury-text-muted, #4d627d);
 }
 
 .controls {
@@ -68,7 +68,7 @@
   display: grid;
   gap: 0.35rem;
   max-width: 18rem;
-  color: #c5d4e8;
+  color: #24344d;
 }
 
 .confirmActions {
@@ -84,9 +84,9 @@
   max-width: 100%;
   margin: 1rem 0 0;
   overflow-x: auto;
-  border: 1px solid var(--jury-border, #24364f);
+  border: 1px solid var(--jury-border, #d5deea);
   border-radius: 12px;
-  background: var(--jury-surface-1, #0e1a2c);
+  background: var(--jury-surface-1, #ffffff);
 }
 
 .tableWrap > .table {
@@ -140,4 +140,59 @@
 
 .actionCell button {
   white-space: nowrap;
+}
+
+@media (max-width: 720px), (max-height: 500px) and (max-width: 932px) {
+  .tableWrap > .table {
+    display: block;
+    min-width: 0;
+  }
+
+  .tableWrap thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .tableWrap tr {
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.9rem 0.85rem;
+    border-bottom: 1px solid var(--jury-border, #d5deea);
+  }
+
+  .tableWrap td {
+    display: block;
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+  }
+
+  .tableWrap td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.15rem;
+    color: var(--jury-text-muted, #4d627d);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .tableWrap .ellipsisText {
+    max-width: 100%;
+    white-space: normal;
+    overflow: visible;
+  }
+
+  .actionCell {
+    flex-wrap: wrap;
+  }
+
+  .actionCell > *,
+  .tableWrap button {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+  }
 }

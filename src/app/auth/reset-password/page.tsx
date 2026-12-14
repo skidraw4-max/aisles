@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { juryHref } from '@/lib/jury-product/jury-url';
 import styles from './page.module.css';
 
 export default function ResetPasswordPage() {
@@ -55,9 +56,10 @@ export default function ResetPasswordPage() {
             {loading ? '저장 중…' : '비밀번호 저장'}
           </button>
         </form>
-        <Link href="/" className={styles.link}>
-          홈으로
-        </Link>
+        <p className={styles.links}>
+          <Link href="/" className={styles.link}>홈으로</Link>
+          <Link href={juryHref('/login')} className={styles.link}>Jury 로그인</Link>
+        </p>
       </div>
     </div>
   );

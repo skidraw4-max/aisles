@@ -16,18 +16,18 @@
 }
 
 .footerLabel {
-  color: var(--muted, #94a3b8);
+  color: var(--muted, #4d627d);
 }
 
 .auth {
   margin-top: 1rem;
   text-align: center;
-  color: var(--jury-text-muted, #a8b5c9);
+  color: var(--jury-text-muted, #4d627d);
 }
 
 .header {
   text-align: right;
-  color: var(--jury-text-muted, #a8b5c9);
+  color: var(--jury-text-muted, #4d627d);
   font-size: 0.88rem;
 }
 
@@ -37,7 +37,7 @@
 }
 
 .links a {
-  color: var(--jury-c-9fd0c8, #9fd0c8);
+  color: var(--jury-c-9fd0c8, #0e7490);
   text-decoration: none;
   font-weight: 600;
 }

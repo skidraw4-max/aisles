@@ -94,6 +94,13 @@ export default function SupportPage() {
               </p>
             </div>
 
+            <h2>문의 종류</h2>
+            <ul>
+              <li><a href={`mailto:${contact}?subject=%EA%B0%80%EC%9E%85%20%EC%8A%B9%EC%9D%B8`}>가입 승인</a></li>
+              <li><a href={`mailto:${contact}?subject=%EC%9E%85%EA%B8%88`}>입금</a></li>
+              <li><a href={`mailto:${contact}?subject=%EC%8B%AC%EC%82%AC%20%EA%B2%B0%EA%B3%BC`}>심사 결과</a></li>
+              <li><a href={`mailto:${contact}?subject=%EC%97%B0%EA%B2%B0%20%EC%98%A4%EB%A5%98`}>연결 오류</a></li>
+            </ul>
             <h2>문의하기</h2>
             <p>
               운영 관련 문의, 제휴, 저작권·권리 침해·아동 안전(CSAE) 신고는 이메일로 연락해 주세요.

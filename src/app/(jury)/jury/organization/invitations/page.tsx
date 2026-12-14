@@ -8,7 +8,7 @@ import listStyles from '@/components/jury/invitation.module.css';
 import { decideJuryMutation } from '@/lib/jury-product/access';
 import { listTenantInvitations } from '@/lib/jury-product/jury-db';
 import { juryHref, juryLoginHref } from '@/lib/jury-product/jury-url';
-import { getJuryEntry } from '@/lib/jury-product/session';
+import { getJuryEntry, redirectIfSignupHeld } from '@/lib/jury-product/session';
 import { JuryChrome } from '../../ui';
 import { readJurySessionEmail } from '../../load';
 
@@ -18,6 +18,7 @@ export const metadata: Metadata = {
 
 export default async function JuryInvitationsPage() {
   const entry = await getJuryEntry();
+  redirectIfSignupHeld(entry);
   if (!entry.ok && entry.reason === 'EMAIL_UNVERIFIED') {
     return <JuryEmailNotice email={await readJurySessionEmail()} />;
   }
@@ -37,6 +38,7 @@ export default async function JuryInvitationsPage() {
       {allowed ? (
         <>
           <JuryInvitationForm />
+          <p className={listStyles.empty}>대기 중인 초대는 만료일까지 쓸 수 있어요. 만료되면 상태가 만료로 남고, 이 화면에서는 초대를 취소할 수 없어요.</p>
           {invitations.length === 0 ? <p className={listStyles.empty}>아직 초대가 없어요.</p> : (
             <div className={listStyles.tableWrap}>
             <table className={listStyles.table}>
@@ -52,11 +54,11 @@ export default async function JuryInvitationsPage() {
               <tbody>
                 {invitations.map((invitation) => (
                   <tr key={invitation.id}>
-                    <td><span className={listStyles.ellipsisText} title={invitation.email}>{invitation.email}</span></td>
-                    <td className={listStyles.nowrapCell}>{displayText(invitation.role)}</td>
-                    <td className={listStyles.nowrapCell}>{displayText(invitation.status)}</td>
-                    <td className={listStyles.nowrapCell}>{formatKstFull(invitation.expiresAt)}</td>
-                    <td className={listStyles.nowrapCell}>{formatKstFull(invitation.createdAt)}</td>
+                    <td data-label="이메일"><span className={listStyles.ellipsisText} title={invitation.email}>{invitation.email}</span></td>
+                    <td data-label="역할" className={listStyles.nowrapCell}>{displayText(invitation.role)}</td>
+                    <td data-label="상태" className={listStyles.nowrapCell}>{displayText(invitation.status)}</td>
+                    <td data-label="만료" className={listStyles.nowrapCell}>{formatKstFull(invitation.expiresAt)}</td>
+                    <td data-label="생성일" className={listStyles.nowrapCell}>{formatKstFull(invitation.createdAt)}</td>
                   </tr>
                 ))}
               </tbody>

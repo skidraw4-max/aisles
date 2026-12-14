@@ -16,7 +16,13 @@ export async function generateMetadata(): Promise<Metadata> {
   const hostname = requestHostname(headerList.get('host'), headerList.get('x-forwarded-host'));
   const juryOg = juryHostOpenGraphMetadata(hostname);
   const base: Metadata = { title: 'AIsles Jury', robots: SEO_ROBOTS_PRIVATE };
-  return juryOg ? { ...base, ...juryOg, robots: SEO_ROBOTS_PRIVATE } : base;
+  if (!juryOg) return base;
+  return {
+    ...base,
+    ...juryOg,
+    robots: SEO_ROBOTS_PRIVATE,
+    other: { 'jury-site-verification': 'a6JwH3viv9oTNx8ncGaAAQRLPHUdiF0aAOUCX0wjosU' },
+  };
 }
 
 export const dynamic = 'force-dynamic';

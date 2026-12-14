@@ -43,13 +43,13 @@ test('every selector is defined exactly once per media/supports context', () => 
   }
 });
 
-test('cards: surface-1, 1px border, 12px radius, no shadow', () => {
+test('cards: surface-1, 1px border, 18px radius, soft shadow', () => {
   for (const s of ['.panel', '.adminCard']) {
     const d = decls(s);
     assert.equal(d.background, 'var(--jury-surface-1)', s);
     assert.equal(d.border, '1px solid var(--jury-border)', s);
-    assert.equal(d['border-radius'], '12px', s);
-    assert.equal(d['box-shadow'], 'none', s);
+    assert.equal(d['border-radius'], '18px', s);
+    assert.match(d['box-shadow'], /rgba\(23,\s*32,\s*64/, s);
   }
 });
 
