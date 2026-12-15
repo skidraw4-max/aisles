@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { DASHBOARD_STAT_HREFS, dashboardStatAriaLabel } from '@/lib/jury-product/dashboard-stat-hrefs';
 import { improvementFlowLabel, userPriorityLabel, type ImprovementWorkNote } from '@/lib/jury-product/improvement-work-note';
 import { juryDevUi } from '@/lib/jury-product/dev-ui';
 import { listHref, pageList, type ListQuery } from '@/lib/jury-product/list-paging';
@@ -306,36 +305,6 @@ function metricLine(metric: string, value: number | null, availability: string):
     (JURY_PROJECTABLE_GA4_METRICS as readonly string[]).includes(metric) ||
     metric.startsWith(JURY_GA4_EVENT_PREFIX);
   return `${metric}: ${displayText(shown)} (${availability})${scored ? '' : ' · v9.x 품질 결론 밖'}`;
-}
-
-function DashboardStatCard({
-  kind,
-  title,
-  metric,
-  footer,
-  extra,
-}: {
-  kind: keyof typeof DASHBOARD_STAT_HREFS;
-  title: string;
-  metric: string;
-  footer: ReactNode;
-  extra?: ReactNode;
-}) {
-  const href = DASHBOARD_STAT_HREFS[kind];
-  return (
-    <section className={extra ? `${styles.panel} ${styles.statCardPanel}` : styles.panel}>
-      <Link
-        className={styles.statCardHit}
-        href={juryHref(href)}
-        aria-label={dashboardStatAriaLabel(kind, metric, title)}
-      >
-        <h2>{title}</h2>
-        <p className={styles.metric}>{metric}</p>
-        {footer}
-      </Link>
-      {extra ? <div className={styles.statCardExtra}>{extra}</div> : null}
-    </section>
-  );
 }
 
 export function DashboardBody({ view, labels = {} }: { view: JuryConsoleView; labels?: Readonly<Record<string, string>> }) {

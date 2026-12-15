@@ -39,7 +39,8 @@ test('middleware: /?code reset redirect runs before the jury rewrite; hub hosts 
   const rewrite = mw.indexOf('if (isJuryHost(requestHostname(request)) && shouldRewriteToJury(pathname)) {');
   const auth = mw.indexOf('function needsAuth');
   assert.ok(code > 0 && rewrite > code && auth > rewrite);
-  assert.match(mw, /return applyIndexingPolicy\(NextResponse\.rewrite\(target, \{ request: \{ headers: request\.headers \} \}\)\);/);
+  assert.match(mw, /requestHeadersWithPath\(request\)/);
+  assert.match(mw, /NextResponse\.rewrite\(target, \{ request: \{ headers: requestHeadersWithPath\(request\) \} \}\)/);
   assert.match(mw, /const forwardedHost = request\.headers\.get\('x-forwarded-host'\)\?\.split\('\,'\)\[0\]\?\.trim\(\);/);
   assert.match(mw, /const host = forwardedHost \|\| request\.headers\.get\('host'\) \|\| request\.nextUrl\.hostname;/);
   assert.match(mw, /matcher: \['\/\(\(\?!_next\/\|api\/\)\.\*\)'\]/);

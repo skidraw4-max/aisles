@@ -14,13 +14,14 @@ const inter = localFont({
 export async function generateMetadata(): Promise<Metadata> {
   const headerList = await headers();
   const hostname = requestHostname(headerList.get('host'), headerList.get('x-forwarded-host'));
-  const juryOg = juryHostOpenGraphMetadata(hostname);
+  const pathname = headerList.get('x-pathname') ?? '/';
+  const juryOg = juryHostOpenGraphMetadata(hostname, pathname);
   const base: Metadata = { title: 'AIsles Jury', robots: SEO_ROBOTS_PRIVATE };
   if (!juryOg) return base;
   return {
     ...base,
     ...juryOg,
-    robots: SEO_ROBOTS_PRIVATE,
+    robots: juryOg.robots ?? SEO_ROBOTS_PRIVATE,
     other: { 'jury-site-verification': 'a6JwH3viv9oTNx8ncGaAAQRLPHUdiF0aAOUCX0wjosU' },
   };
 }

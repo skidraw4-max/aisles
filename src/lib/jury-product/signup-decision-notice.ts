@@ -1,6 +1,7 @@
 import { getCanonicalSiteUrl } from '@/lib/canonical-site-url';
 import { sendEmail } from '@/lib/email';
 import { getLegalContactEmail } from '@/lib/legal-site';
+import { juryHref } from './jury-url';
 import { reviewCompletionSender } from './review-completion-notice';
 
 const MAILBOX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
@@ -18,6 +19,15 @@ function escapeAttribute(value: string): string {
   ));
 }
 
+/** Absolute Jury login URL for mails (canonical host when configured, else hub `/jury/login`). */
+export function signupDecisionLoginUrl(
+  configuredOrigin: string | null | undefined = process.env.NEXT_PUBLIC_JURY_APP_URL,
+): string {
+  const href = juryHref('/login', undefined, configuredOrigin);
+  if (href.startsWith('http://') || href.startsWith('https://')) return href;
+  return new URL(href, `${getCanonicalSiteUrl()}/`).href;
+}
+
 /** Link-only message. The rejection reason is never put in a mail; it is shown after login. */
 export function signupDecisionMessage(
   status: Decision,
@@ -30,8 +40,9 @@ export function signupDecisionMessage(
     return null;
   }
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) return null;
-  if (url.pathname !== '/jury/login') return null;
-  const href = `${url.origin}${url.pathname}`;
+  const path = url.pathname.length > 1 && url.pathname.endsWith('/') ? url.pathname.slice(0, -1) : url.pathname;
+  if (path !== '/login' && path !== '/jury/login') return null;
+  const href = `${url.origin}${path}`;
   const safeHref = escapeAttribute(href);
   if (status === 'APPROVED') {
     return {
@@ -61,7 +72,7 @@ export async function sendSignupDecisionNotice(input: {
     if (!MAILBOX.test(to)) return;
     const contact = getLegalContactEmail().trim();
     const from = reviewCompletionSender(contact);
-    const message = signupDecisionMessage(input.status, `${getCanonicalSiteUrl()}/jury/login`);
+    const message = signupDecisionMessage(input.status, signupDecisionLoginUrl());
     if (!from || !message || !MAILBOX.test(contact)) return;
     await sendEmail({ to, from, replyTo: contact, ...message });
   } catch {

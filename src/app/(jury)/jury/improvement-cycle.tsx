@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { CircleAlert, CircleCheck, ClipboardList, LoaderCircle, Plus } from 'lucide-react';
 import { projectCommitteeHome } from '@/lib/jury-product/cycle-home';
+import { homeNextAction } from '@/lib/jury-product/home-next-action';
 import { projectDashboard } from '@/lib/jury-product/product-shell';
 import { juryHref } from '@/lib/jury-product/jury-url';
 import { displayText, EVIDENCE_STRENGTH_LABELS, userLabel } from '@/lib/jury-product/ui-labels';
@@ -12,15 +13,41 @@ import { formatKstShort } from './review-summary-format';
 export function ImprovementCycle({ view }: { view: JuryConsoleView }) {
   const committee = projectCommitteeHome(view);
   const board = projectDashboard(view);
-  const start = board.available && board.services === '0'
-    ? { label: '서비스 추가', href: '/services/new' }
-    : { label: '서비스에서 심사하기', href: '/services' };
+  const next = homeNextAction(board);
   const counts = board.available
     ? [
-        { label: '전체 심사 요청', value: String(board.reviewCounts.total), tone: 'purple', icon: ClipboardList },
-        { label: '진행 중 심사', value: String(board.reviewCounts.running), tone: 'blue', icon: LoaderCircle },
-        { label: '완료된 심사', value: String(board.reviewCounts.completed), tone: 'green', icon: CircleCheck },
-        { label: '검증 필요', value: String(committee.verifyCount), tone: 'orange', icon: CircleAlert },
+        {
+          label: '전체 심사 요청',
+          value: String(board.reviewCounts.total),
+          tone: 'purple',
+          icon: ClipboardList,
+          href: juryHref('/reviews'),
+          aria: `전체 심사 요청 ${board.reviewCounts.total}개, 결과 목록으로 이동`,
+        },
+        {
+          label: '진행 중 심사',
+          value: String(board.reviewCounts.running),
+          tone: 'blue',
+          icon: LoaderCircle,
+          href: juryHref('/reviews'),
+          aria: `진행 중 심사 ${board.reviewCounts.running}개, 결과 목록으로 이동`,
+        },
+        {
+          label: '완료된 심사',
+          value: String(board.reviewCounts.completed),
+          tone: 'green',
+          icon: CircleCheck,
+          href: juryHref('/reviews'),
+          aria: `완료된 심사 ${board.reviewCounts.completed}개, 결과 목록으로 이동`,
+        },
+        {
+          label: '검증 필요',
+          value: String(committee.verifyCount),
+          tone: 'orange',
+          icon: CircleAlert,
+          href: juryHref('/reviews', { filter: 'attention' }),
+          aria: `검증 필요 ${committee.verifyCount}개, 확인 필요 결과로 이동`,
+        },
       ]
     : [];
   const recent = [...view.results].sort((a, b) => b.completedAt.localeCompare(a.completedAt)).slice(0, 5);
@@ -28,9 +55,9 @@ export function ImprovementCycle({ view }: { view: JuryConsoleView }) {
     <section className={styles.homeStage} aria-label="AI 심사위원회">
       {counts.length > 0 ? (
         <div className={styles.homeKpis}>
-          {counts.map(({ label, value, tone, icon: Icon }) => (
+          {counts.map(({ label, value, tone, icon: Icon, href, aria }) => (
             <article key={label}>
-              <Link className={styles.kpiLink} href={juryHref('/reviews')}>
+              <Link className={styles.kpiLink} href={href} aria-label={aria}>
                 <span className={styles.iconWell} data-tone={tone}><Icon size={18} aria-hidden /></span>
                 <span className={styles.kpiCopy}><span>{label}</span><strong>{value}</strong></span>
               </Link>
@@ -91,10 +118,10 @@ export function ImprovementCycle({ view }: { view: JuryConsoleView }) {
       ) : null}
       <section className={styles.homeCta}>
         <div>
-          <h2>새로운 심사 시작</h2>
-          <p>다섯 명의 AI 전문가가 같은 자료를 각자의 관점에서 심사해요.</p>
+          <h2>{next.title}</h2>
+          <p>{next.description}</p>
         </div>
-        <ButtonLink variant="primary" icon={Plus} href={juryHref(start.href)}>{start.label}</ButtonLink>
+        <ButtonLink variant="primary" icon={Plus} href={juryHref(next.href)}>{next.label}</ButtonLink>
       </section>
     </section>
   );

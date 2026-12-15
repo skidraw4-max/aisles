@@ -3,6 +3,7 @@
  * Validation failures write nothing. A metric insert failure rolls the transaction back.
  */
 import { Prisma } from '@prisma/client';
+import { isPrismaUniqueViolation } from './prisma-unique-violation';
 import {
   authorizeTenantIntake,
   buildDeclaredEvidence,
@@ -156,7 +157,7 @@ function grantsOf(value: unknown): Array<{ resource?: unknown; mode?: unknown }>
 }
 
 function uniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+  return isPrismaUniqueViolation(error);
 }
 
 function prismaIntakeTx(tx: Prisma.TransactionClient): IntakeTx {

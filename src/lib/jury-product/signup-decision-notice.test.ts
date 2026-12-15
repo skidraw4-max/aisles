@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   shouldNotifySignupDecision,
+  signupDecisionLoginUrl,
   signupDecisionMessage,
 } from './signup-decision-notice';
 
@@ -20,12 +21,24 @@ test('approval and rejection mails carry only the login link', () => {
   assert.match(rejected.text, /로그인 후/);
 });
 
+test('jury host login URLs are accepted for outbound mail', () => {
+  const message = signupDecisionMessage('APPROVED', 'https://jury.aisleshub.com/login');
+  assert.ok(message);
+  assert.match(message.text, /https:\/\/jury\.aisleshub\.com\/login/);
+  assert.match(message.html, /href="https:\/\/jury\.aisleshub\.com\/login"/);
+});
+
 test('the mail link must be the https login page without query or credentials', () => {
   assert.equal(signupDecisionMessage('APPROVED', 'http://www.aisleshub.com/jury/login'), null);
   assert.equal(signupDecisionMessage('APPROVED', 'https://www.aisleshub.com/jury/login?next=/x'), null);
   assert.equal(signupDecisionMessage('APPROVED', 'https://user:pw@www.aisleshub.com/jury/login'), null);
   assert.equal(signupDecisionMessage('APPROVED', 'https://www.aisleshub.com/admin'), null);
   assert.equal(signupDecisionMessage('APPROVED', 'not a url'), null);
+});
+
+test('signupDecisionLoginUrl follows jury origin when configured', () => {
+  assert.equal(signupDecisionLoginUrl('https://jury.aisleshub.com'), 'https://jury.aisleshub.com/login');
+  assert.equal(signupDecisionLoginUrl(null), 'https://www.aisleshub.com/jury/login');
 });
 
 test('only a real status change sends a mail', () => {
@@ -46,9 +59,8 @@ test('both decision paths send the mail after saving and ignore mail failures', 
   }
   const notice = readFileSync('src/lib/jury-product/signup-decision-notice.ts', 'utf8');
   assert.match(notice, /getLegalContactEmail\(\)/);
+  assert.match(notice, /signupDecisionLoginUrl\(/);
   assert.doesNotMatch(notice, /rejectionReason/);
-  const signup = readFileSync('src/lib/jury-product/signup-gate.ts', 'utf8');
-  assert.match(signup, /JURY_SIGNUP_ADMIN_EMAIL = 'skidraw4@gmail\.com'/);
 });
 
 test('the waiting screen tells the truth about the mail', () => {

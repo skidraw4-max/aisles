@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import listStyles from '@/components/jury/invitation.module.css';
+import { requireJuryOperator } from '@/lib/jury-product/admin-guard';
 import { isJurySignupAdmin } from '@/lib/jury-product/signup-gate';
 import { listSignupQueue } from '@/lib/jury-product/signup-gate-store';
+import { juryHref } from '@/lib/jury-product/jury-url';
 import { formatKstFull } from '../review-summary-format';
 import { PageHeader } from '../page-layout';
 import { buttonClass } from '../jury-controls';
@@ -29,6 +32,8 @@ export default async function JurySignupsPage({
 }: {
   searchParams: Promise<{ result?: string | string[] }>;
 }) {
+  const operator = await requireJuryOperator();
+  if (operator.ok) redirect(juryHref('/admin/signups'));
   const { actor, notice } = await loadJuryShell(searchParams);
   const params = await searchParams;
   const raw = Array.isArray(params.result) ? params.result[0] : params.result;

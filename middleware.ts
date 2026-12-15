@@ -14,11 +14,17 @@ function applyIndexingPolicy(response: NextResponse): NextResponse {
   return response;
 }
 
+function requestHeadersWithPath(request: NextRequest): Headers {
+  const headers = new Headers(request.headers);
+  headers.set('x-pathname', request.nextUrl.pathname);
+  return headers;
+}
+
 function nextWithRequest(request: NextRequest) {
   return applyIndexingPolicy(
     NextResponse.next({
       request: {
-        headers: request.headers,
+        headers: requestHeadersWithPath(request),
       },
     })
   );
@@ -62,7 +68,9 @@ export async function middleware(request: NextRequest) {
   if (isJuryHost(requestHostname(request)) && shouldRewriteToJury(pathname)) {
     const target = request.nextUrl.clone();
     target.pathname = juryRewritePath(pathname);
-    return applyIndexingPolicy(NextResponse.rewrite(target, { request: { headers: request.headers } }));
+    return applyIndexingPolicy(
+      NextResponse.rewrite(target, { request: { headers: requestHeadersWithPath(request) } }),
+    );
   }
 
   /** `/upload` · `/games/[slug]/play` 만 세션 검사 (그 외는 Supabase 왕복 생략) */

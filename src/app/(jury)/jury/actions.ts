@@ -2,6 +2,7 @@
 
 import { isSelectableAccessMethod } from '@/lib/jury-product/services/selectable-methods';
 import { redirect } from 'next/navigation';
+import { juryHref } from '@/lib/jury-product/jury-url';
 import { decideJuryMutation, isJuryAction, planJuryCommand } from '@/lib/jury-product/access';
 import type { EvidencePack } from '@/lib/ai-review-board/types';
 import { buildConsoleIntakeInput, consoleIntakeCode, consoleIntakeRowsFromForm } from '@/lib/jury-product/console-evidence-intake';
@@ -67,6 +68,10 @@ import {
 } from '@/lib/jury-product/service-feature-guard';
 import { createClient } from '@/lib/supabase/server';
 
+function juryRedirect(route: string, query?: Record<string, string | undefined>): never {
+  redirect(juryHref(route, query));
+}
+
 function safeReturnTo(value: FormDataEntryValue | null): string {
   const raw = typeof value === 'string' ? value : '';
   const path = raw.split('?')[0] ?? '';
@@ -93,7 +98,7 @@ function featureRedirectCode(access: { ok: false; reason: string }): 'FORBIDDEN'
 export async function stopJuryAutoLoop(formData: FormData): Promise<void> {
   void formData.get('tenantId');
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/automation?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/automation', { result: actor.reason });
   try {
     const memberships = await listMembershipsForUser(actor.userId);
     const decision = await persistConsoleLoopStop({
@@ -104,9 +109,9 @@ export async function stopJuryAutoLoop(formData: FormData): Promise<void> {
       command: String(formData.get('command') ?? ''),
     });
     const result = decision.ok ? (decision.changed ? 'LOOP_STOPPED' : 'LOOP_ALREADY_STOPPED') : decision.reason;
-    redirect(`/jury/automation?result=${result}`);
+    juryRedirect('/automation', { result: result });
   } catch (error) {
-    if (isJuryStoreUnavailable(error)) redirect('/jury/automation?result=STORE_UNAVAILABLE');
+    if (isJuryStoreUnavailable(error)) juryRedirect('/automation', { result: 'STORE_UNAVAILABLE' });
     throw error;
   }
 }
@@ -169,12 +174,12 @@ export async function changeJuryMembership(formData: FormData): Promise<void> {
   const roleValue = String(formData.get('role') ?? '');
   const command = String(formData.get('command') ?? '');
   const actor = await getJuryActor(clientTenantId);
-  if (!actor.ok) redirect(`/jury/settings?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/settings', { result: actor.reason });
   if (command !== 'ADD_MEMBER' && command !== 'CHANGE_ROLE' && command !== 'REMOVE_MEMBER') {
-    redirect('/jury/settings?result=FORBIDDEN');
+    juryRedirect('/settings', { result: 'FORBIDDEN' });
   }
   if ((command === 'ADD_MEMBER' || command === 'CHANGE_ROLE') && !isRole(roleValue)) {
-    redirect('/jury/settings?result=FORBIDDEN');
+    juryRedirect('/settings', { result: 'FORBIDDEN' });
   }
   try {
     const decision =
@@ -202,9 +207,9 @@ export async function changeJuryMembership(formData: FormData): Promise<void> {
               targetUserId,
               clientTenantId,
             });
-    redirect(`/jury/settings?result=${decision.ok ? 'OK' : decision.reason}`);
+    juryRedirect('/settings', { result: decision.ok ? 'OK' : decision.reason });
   } catch (error) {
-    if (isJuryStoreUnavailable(error)) redirect('/jury/settings?result=STORE_UNAVAILABLE');
+    if (isJuryStoreUnavailable(error)) juryRedirect('/settings', { result: 'STORE_UNAVAILABLE' });
     throw error;
   }
 }
@@ -212,10 +217,10 @@ export async function changeJuryMembership(formData: FormData): Promise<void> {
 export async function registerJuryService(formData: FormData): Promise<void> {
   const clientTenantId = String(formData.get('tenantId') ?? '');
   const actor = await getJuryActor(clientTenantId);
-  if (!actor.ok) redirect(`/jury/services?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/services', { result: actor.reason });
   const accessMethod = String(formData.get('accessMethod') ?? '');
-  if (!isAccessMethod(accessMethod)) redirect('/jury/services?result=FORBIDDEN');
-  if (!isSelectableAccessMethod(accessMethod)) redirect('/jury/services?result=NOT_IMPLEMENTED');
+  if (!isAccessMethod(accessMethod)) juryRedirect('/services', { result: 'FORBIDDEN' });
+  if (!isSelectableAccessMethod(accessMethod)) juryRedirect('/services', { result: 'NOT_IMPLEMENTED' });
   try {
     const decision = await persistServiceTarget({
       actor,
@@ -227,9 +232,9 @@ export async function registerJuryService(formData: FormData): Promise<void> {
       allocateId: newJuryId,
       now: new Date().toISOString(),
     });
-    redirect(`/jury/services?result=${decision.ok ? 'SERVICE_REGISTERED' : decision.reason}`);
+    juryRedirect('/services', { result: decision.ok ? 'SERVICE_REGISTERED' : decision.reason });
   } catch (error) {
-    if (isJuryStoreUnavailable(error)) redirect('/jury/services?result=STORE_UNAVAILABLE');
+    if (isJuryStoreUnavailable(error)) juryRedirect('/services', { result: 'STORE_UNAVAILABLE' });
     throw error;
   }
 }
@@ -237,7 +242,7 @@ export async function registerJuryService(formData: FormData): Promise<void> {
 export async function runJuryDiscovery(formData: FormData): Promise<void> {
   const clientTenantId = String(formData.get('tenantId') ?? '');
   const actor = await getJuryActor(clientTenantId);
-  if (!actor.ok) redirect(`/jury/discovery?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/discovery', { result: actor.reason });
   try {
     const decision = await persistMockDiscovery({
       actor,
@@ -246,9 +251,9 @@ export async function runJuryDiscovery(formData: FormData): Promise<void> {
       allocateId: newJuryId,
       now: new Date().toISOString(),
     });
-    redirect(`/jury/discovery?result=${decision.ok ? 'DISCOVERY_RECORDED' : decision.reason}`);
+    juryRedirect('/discovery', { result: decision.ok ? 'DISCOVERY_RECORDED' : decision.reason });
   } catch (error) {
-    if (isJuryStoreUnavailable(error)) redirect('/jury/discovery?result=STORE_UNAVAILABLE');
+    if (isJuryStoreUnavailable(error)) juryRedirect('/discovery', { result: 'STORE_UNAVAILABLE' });
     throw error;
   }
 }
@@ -257,8 +262,8 @@ export async function decideJuryScope(formData: FormData): Promise<void> {
   const clientTenantId = String(formData.get('tenantId') ?? '');
   const decisionName = String(formData.get('decision') ?? '');
   const actor = await getJuryActor(clientTenantId);
-  if (!actor.ok) redirect(`/jury/discovery?result=${actor.reason}`);
-  if (decisionName !== 'APPROVE' && decisionName !== 'REJECT') redirect('/jury/discovery?result=FORBIDDEN');
+  if (!actor.ok) juryRedirect('/discovery', { result: actor.reason });
+  if (decisionName !== 'APPROVE' && decisionName !== 'REJECT') juryRedirect('/discovery', { result: 'FORBIDDEN' });
   try {
     const decision = await persistScopeDecision({
       actor,
@@ -267,16 +272,16 @@ export async function decideJuryScope(formData: FormData): Promise<void> {
       clientTenantId,
       now: new Date().toISOString(),
     });
-    redirect(`/jury/discovery?result=${decision.ok ? decision.audit.action : decision.reason}`);
+    juryRedirect('/discovery', { result: decision.ok ? decision.audit.action : decision.reason });
   } catch (error) {
-    if (isJuryStoreUnavailable(error)) redirect('/jury/discovery?result=STORE_UNAVAILABLE');
+    if (isJuryStoreUnavailable(error)) juryRedirect('/discovery', { result: 'STORE_UNAVAILABLE' });
     throw error;
   }
 }
 
 export async function proposeCatalogScope(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/discovery?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/discovery', { result: actor.reason });
   let code = 'PERSISTENCE_FAILED';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -292,14 +297,14 @@ export async function proposeCatalogScope(formData: FormData): Promise<void> {
   } catch (error) {
     code = isJuryStoreUnavailable(error) ? 'STORE_UNAVAILABLE' : 'PERSISTENCE_FAILED';
   }
-  redirect(`/jury/discovery?result=${code}`);
+  juryRedirect('/discovery', { result: code });
 }
 
 export async function decideCatalogScope(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/discovery?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/discovery', { result: actor.reason });
   const decisionName = String(formData.get('decision') ?? '');
-  if (decisionName !== 'APPROVE' && decisionName !== 'REJECT') redirect('/jury/discovery?result=FORBIDDEN');
+  if (decisionName !== 'APPROVE' && decisionName !== 'REJECT') juryRedirect('/discovery', { result: 'FORBIDDEN' });
   let code = 'PERSISTENCE_FAILED';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -315,12 +320,12 @@ export async function decideCatalogScope(formData: FormData): Promise<void> {
   } catch (error) {
     code = isJuryStoreUnavailable(error) ? 'STORE_UNAVAILABLE' : 'PERSISTENCE_FAILED';
   }
-  redirect(`/jury/discovery?result=${code}`);
+  juryRedirect('/discovery', { result: code });
 }
 
 export async function submitTenantEvidenceIntake(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/evidence?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/evidence', { result: actor.reason });
   let code = 'PERSISTENCE_FAILED';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -355,14 +360,14 @@ export async function submitTenantEvidenceIntake(formData: FormData): Promise<vo
   } catch (error) {
     code = isJuryStoreUnavailable(error) ? 'STORE_UNAVAILABLE' : 'PERSISTENCE_FAILED';
   }
-  redirect(`/jury/evidence?result=${code}`);
+  juryRedirect('/evidence', { result: code });
 }
 
 export async function submitTenantReview(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/evidence?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/evidence', { result: actor.reason });
   const reviewAccess = await guardEvidenceFeature(actor, String(formData.get('evidenceId') ?? ''), 'review.execute');
-  if (!reviewAccess.ok) redirect(`/jury/evidence?result=${featureRedirectCode(reviewAccess)}`);
+  if (!reviewAccess.ok) juryRedirect('/evidence', { result: featureRedirectCode(reviewAccess) });
   let target = '/jury/evidence?result=PERSISTENCE_FAILED';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -390,10 +395,10 @@ export async function submitTenantReview(formData: FormData): Promise<void> {
 
 export async function acknowledgeHumanReview(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const reviewId = String(formData.get('reviewId') ?? '');
   const reviewAccess = await guardReviewFeature(actor, reviewId, 'review.execute');
-  if (!reviewAccess.ok) redirect(`/jury/reviews?result=${featureRedirectCode(reviewAccess)}`);
+  if (!reviewAccess.ok) juryRedirect('/reviews', { result: featureRedirectCode(reviewAccess) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -414,10 +419,10 @@ export async function acknowledgeHumanReview(formData: FormData): Promise<void> 
 
 export async function createHumanImprovementTask(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const reviewId = String(formData.get('reviewId') ?? '');
   const improvementAccess = await guardReviewFeature(actor, reviewId, 'improvement.write');
-  if (!improvementAccess.ok) redirect(`/jury/reviews?result=${featureRedirectCode(improvementAccess)}`);
+  if (!improvementAccess.ok) juryRedirect('/reviews', { result: featureRedirectCode(improvementAccess) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -437,14 +442,14 @@ export async function createHumanImprovementTask(formData: FormData): Promise<vo
 
 export async function handoffHumanImprovement(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const improvementTaskId = String(formData.get('improvementTaskId') ?? '');
   const handoffAccess = await guardImprovementFeature(actor, improvementTaskId, 'improvement.write');
-  if (!handoffAccess.ok) redirect(`/jury/reviews?result=${featureRedirectCode(handoffAccess)}`);
+  if (!handoffAccess.ok) juryRedirect('/reviews', { result: featureRedirectCode(handoffAccess) });
   const handoffAgentAccess = await guardImprovementFeature(actor, improvementTaskId, 'agent.execute');
-  if (!handoffAgentAccess.ok) redirect(`/jury/reviews?result=${featureRedirectCode(handoffAgentAccess)}`);
+  if (!handoffAgentAccess.ok) juryRedirect('/reviews', { result: featureRedirectCode(handoffAgentAccess) });
   const handoffAgentRole = decideJuryMutation({ actor, action: 'agent.execute', resourceTenantId: actor.tenantId });
-  if (!handoffAgentRole.ok) redirect('/jury/reviews?result=FORBIDDEN');
+  if (!handoffAgentRole.ok) juryRedirect('/reviews', { result: 'FORBIDDEN' });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -465,12 +470,12 @@ export async function handoffHumanImprovement(formData: FormData): Promise<void>
 
 export async function runHumanAgentExecution(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const agentExecutionId = String(formData.get('agentExecutionId') ?? '');
   const agentAccess = await guardAgentExecutionFeature(actor, agentExecutionId, 'agent.execute');
-  if (!agentAccess.ok) redirect(`/jury/reviews?result=${featureRedirectCode(agentAccess)}`);
+  if (!agentAccess.ok) juryRedirect('/reviews', { result: featureRedirectCode(agentAccess) });
   const agentRole = decideJuryMutation({ actor, action: 'agent.execute', resourceTenantId: actor.tenantId });
-  if (!agentRole.ok) redirect('/jury/reviews?result=FORBIDDEN');
+  if (!agentRole.ok) juryRedirect('/reviews', { result: 'FORBIDDEN' });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -492,10 +497,10 @@ export async function runHumanAgentExecution(formData: FormData): Promise<void> 
 
 export async function runHumanChangeGate(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const agentExecutionId = String(formData.get('agentExecutionId') ?? '');
   const access = await guardAgentExecutionFeature(actor, agentExecutionId, 'agent.execute');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -515,10 +520,10 @@ export async function runHumanChangeGate(formData: FormData): Promise<void> {
 
 export async function runProductChangeGate(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const agentExecutionId = String(formData.get('agentExecutionId') ?? '');
   const access = await guardAgentExecutionFeature(actor, agentExecutionId, 'agent.execute');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -539,10 +544,10 @@ export async function runProductChangeGate(formData: FormData): Promise<void> {
 
 export async function runProductChangeGateReReview(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/improvements?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/improvements', { result: actor.reason });
   const agentExecutionId = String(formData.get('agentExecutionId') ?? '');
   const access = await guardAgentExecutionFeature(actor, agentExecutionId, 'review.execute');
-  if (!access.ok) redirect(`/jury/improvements?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/improvements', { result: featureRedirectCode(access) });
   let target = '/jury/improvements?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -563,10 +568,10 @@ export async function runProductChangeGateReReview(formData: FormData): Promise<
 
 export async function runHumanReReview(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const agentExecutionId = String(formData.get('agentExecutionId') ?? '');
   const access = await guardAgentExecutionFeature(actor, agentExecutionId, 'review.execute');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -613,10 +618,10 @@ async function tenantReviewCore(input: {
 
 export async function createReReviewImprovementTask(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const reReviewResultId = String(formData.get('reReviewResultId') ?? '');
   const access = await guardReviewFeature(actor, reReviewResultId, 'improvement.write');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -636,10 +641,10 @@ export async function createReReviewImprovementTask(formData: FormData): Promise
 
 export async function createSecondReReviewImprovementTask(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const reReviewResultId = String(formData.get('reReviewResultId') ?? '');
   const access = await guardReviewFeature(actor, reReviewResultId, 'improvement.write');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -659,10 +664,10 @@ export async function createSecondReReviewImprovementTask(formData: FormData): P
 
 export async function approveReReviewAgentAction(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const improvementTaskId = String(formData.get('improvementTaskId') ?? '');
   const access = await guardImprovementFeature(actor, improvementTaskId, 'review.execute');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -682,12 +687,12 @@ export async function approveReReviewAgentAction(formData: FormData): Promise<vo
 
 export async function handoffReReviewImprovement(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const improvementTaskId = String(formData.get('improvementTaskId') ?? '');
   const improvementAccess = await guardImprovementFeature(actor, improvementTaskId, 'improvement.write');
-  if (!improvementAccess.ok) redirect(`/jury/reviews?result=${featureRedirectCode(improvementAccess)}`);
+  if (!improvementAccess.ok) juryRedirect('/reviews', { result: featureRedirectCode(improvementAccess) });
   const agentAccess = await guardImprovementFeature(actor, improvementTaskId, 'agent.execute');
-  if (!agentAccess.ok) redirect(`/jury/reviews?result=${featureRedirectCode(agentAccess)}`);
+  if (!agentAccess.ok) juryRedirect('/reviews', { result: featureRedirectCode(agentAccess) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -707,10 +712,10 @@ export async function handoffReReviewImprovement(formData: FormData): Promise<vo
 
 export async function runReReviewAgentExecution(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const agentExecutionId = String(formData.get('agentExecutionId') ?? '');
   const access = await guardAgentExecutionFeature(actor, agentExecutionId, 'agent.execute');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -730,10 +735,10 @@ export async function runReReviewAgentExecution(formData: FormData): Promise<voi
 
 export async function runReReviewChangeGate(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const agentExecutionId = String(formData.get('agentExecutionId') ?? '');
   const access = await guardAgentExecutionFeature(actor, agentExecutionId, 'agent.execute');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -753,10 +758,10 @@ export async function runReReviewChangeGate(formData: FormData): Promise<void> {
 
 export async function runSecondReReview(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const agentExecutionId = String(formData.get('agentExecutionId') ?? '');
   const access = await guardAgentExecutionFeature(actor, agentExecutionId, 'review.execute');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -776,10 +781,10 @@ export async function runSecondReReview(formData: FormData): Promise<void> {
 
 export async function approveSecondImprovementTask(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const improvementTaskId = String(formData.get('improvementTaskId') ?? '');
   const access = await guardImprovementFeature(actor, improvementTaskId, 'review.execute');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -799,12 +804,12 @@ export async function approveSecondImprovementTask(formData: FormData): Promise<
 
 export async function handoffSecondImprovementTask(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const improvementTaskId = String(formData.get('improvementTaskId') ?? '');
   const improvementAccess = await guardImprovementFeature(actor, improvementTaskId, 'improvement.write');
-  if (!improvementAccess.ok) redirect(`/jury/reviews?result=${featureRedirectCode(improvementAccess)}`);
+  if (!improvementAccess.ok) juryRedirect('/reviews', { result: featureRedirectCode(improvementAccess) });
   const agentAccess = await guardImprovementFeature(actor, improvementTaskId, 'agent.execute');
-  if (!agentAccess.ok) redirect(`/jury/reviews?result=${featureRedirectCode(agentAccess)}`);
+  if (!agentAccess.ok) juryRedirect('/reviews', { result: featureRedirectCode(agentAccess) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -824,10 +829,10 @@ export async function handoffSecondImprovementTask(formData: FormData): Promise<
 
 export async function runSecondChangeGate(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const agentExecutionId = String(formData.get('agentExecutionId') ?? '');
   const access = await guardAgentExecutionFeature(actor, agentExecutionId, 'agent.execute');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -847,10 +852,10 @@ export async function runSecondChangeGate(formData: FormData): Promise<void> {
 
 export async function runLaterReReview(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const agentExecutionId = String(formData.get('agentExecutionId') ?? '');
   const access = await guardAgentExecutionFeature(actor, agentExecutionId, 'review.execute');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -870,10 +875,10 @@ export async function runLaterReReview(formData: FormData): Promise<void> {
 
 export async function createLaterReReviewImprovementTask(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const reReviewResultId = String(formData.get('reReviewResultId') ?? '');
   const access = await guardReviewFeature(actor, reReviewResultId, 'improvement.write');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -893,10 +898,10 @@ export async function createLaterReReviewImprovementTask(formData: FormData): Pr
 
 export async function approveLaterImprovementTask(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const improvementTaskId = String(formData.get('improvementTaskId') ?? '');
   const access = await guardImprovementFeature(actor, improvementTaskId, 'review.execute');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -916,12 +921,12 @@ export async function approveLaterImprovementTask(formData: FormData): Promise<v
 
 export async function handoffLaterImprovementTask(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const improvementTaskId = String(formData.get('improvementTaskId') ?? '');
   const improvementAccess = await guardImprovementFeature(actor, improvementTaskId, 'improvement.write');
-  if (!improvementAccess.ok) redirect(`/jury/reviews?result=${featureRedirectCode(improvementAccess)}`);
+  if (!improvementAccess.ok) juryRedirect('/reviews', { result: featureRedirectCode(improvementAccess) });
   const agentAccess = await guardImprovementFeature(actor, improvementTaskId, 'agent.execute');
-  if (!agentAccess.ok) redirect(`/jury/reviews?result=${featureRedirectCode(agentAccess)}`);
+  if (!agentAccess.ok) juryRedirect('/reviews', { result: featureRedirectCode(agentAccess) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -941,10 +946,10 @@ export async function handoffLaterImprovementTask(formData: FormData): Promise<v
 
 export async function runLaterAgentExecution(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const agentExecutionId = String(formData.get('agentExecutionId') ?? '');
   const access = await guardAgentExecutionFeature(actor, agentExecutionId, 'agent.execute');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -964,10 +969,10 @@ export async function runLaterAgentExecution(formData: FormData): Promise<void> 
 
 export async function runLaterChangeGate(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const agentExecutionId = String(formData.get('agentExecutionId') ?? '');
   const access = await guardAgentExecutionFeature(actor, agentExecutionId, 'agent.execute');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -987,10 +992,10 @@ export async function runLaterChangeGate(formData: FormData): Promise<void> {
 
 export async function runFollowingReReview(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/reviews?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/reviews', { result: actor.reason });
   const agentExecutionId = String(formData.get('agentExecutionId') ?? '');
   const access = await guardAgentExecutionFeature(actor, agentExecutionId, 'review.execute');
-  if (!access.ok) redirect(`/jury/reviews?result=${featureRedirectCode(access)}`);
+  if (!access.ok) juryRedirect('/reviews', { result: featureRedirectCode(access) });
   let target = '/jury/reviews?result=NOT_FOUND';
   try {
     const memberships = await listMembershipsForUser(actor.userId);
@@ -1019,9 +1024,9 @@ function safeConnectionId(value: string): string | null {
 
 export async function startServiceOnboarding(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
-  if (!actor.ok) redirect(`/jury/services/new?result=${actor.reason}`);
+  if (!actor.ok) juryRedirect('/services/new', { result: actor.reason });
   const accessMethod = onboardingValue(formData, 'accessMethod');
-  if (!isAccessMethod(accessMethod) || !isSelectableAccessMethod(accessMethod)) redirect('/jury/services/new?result=NOT_IMPLEMENTED');
+  if (!isAccessMethod(accessMethod) || !isSelectableAccessMethod(accessMethod)) juryRedirect('/services/new', { result: 'NOT_IMPLEMENTED' });
   let target = '/jury/services/new?result=STORE_UNAVAILABLE';
   try {
     const decision = await persistServiceOnboarding({
@@ -1047,8 +1052,8 @@ export async function startServiceOnboarding(formData: FormData): Promise<void> 
 export async function runOnboardingDiscovery(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
   const connectionId = safeConnectionId(onboardingValue(formData, 'connectionId'));
-  if (!actor.ok) redirect(`/jury/services?result=${actor.reason}`);
-  if (!connectionId) redirect('/jury/services?result=NOT_FOUND');
+  if (!actor.ok) juryRedirect('/services', { result: actor.reason });
+  if (!connectionId) juryRedirect('/services', { result: 'NOT_FOUND' });
   let target = `/jury/services/${connectionId}?result=STORE_UNAVAILABLE`;
   try {
     const decision = await persistOnboardingDiscovery({
@@ -1069,9 +1074,9 @@ export async function decideOnboardingScope(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
   const connectionId = safeConnectionId(onboardingValue(formData, 'connectionId'));
   const decisionName = onboardingValue(formData, 'decision');
-  if (!actor.ok) redirect(`/jury/services?result=${actor.reason}`);
-  if (!connectionId) redirect('/jury/services?result=NOT_FOUND');
-  if (decisionName !== 'APPROVE' && decisionName !== 'REJECT') redirect(`/jury/services/${connectionId}?result=FORBIDDEN`);
+  if (!actor.ok) juryRedirect('/services', { result: actor.reason });
+  if (!connectionId) juryRedirect('/services', { result: 'NOT_FOUND' });
+  if (decisionName !== 'APPROVE' && decisionName !== 'REJECT') juryRedirect(`/services/${connectionId}`, { result: 'FORBIDDEN' });
   let target = `/jury/services/${connectionId}?result=STORE_UNAVAILABLE`;
   try {
     const decision = await persistOnboardingScopeDecision({
@@ -1094,11 +1099,11 @@ export async function decideOnboardingScope(formData: FormData): Promise<void> {
 export async function collectConnectedServiceEvidence(formData: FormData): Promise<void> {
   const actor = await getJuryActor();
   const connectionId = safeConnectionId(onboardingValue(formData, 'connectionId'));
-  if (!actor.ok) redirect(`/jury/services?result=${actor.reason}`);
-  if (!connectionId) redirect('/jury/services?result=NOT_FOUND');
+  if (!actor.ok) juryRedirect('/services', { result: actor.reason });
+  if (!connectionId) juryRedirect('/services', { result: 'NOT_FOUND' });
   // RM-09 (I-010): user-chosen period, validated (start ≤ end ≤ today KST, ≤ 92 days).
   const period = validateEvidencePeriod(onboardingValue(formData, 'periodStart'), onboardingValue(formData, 'periodEnd'));
-  if (!period.ok) redirect(`/jury/services/${connectionId}?result=INVALID_PERIOD`);
+  if (!period.ok) juryRedirect(`/services/${connectionId}`, { result: 'INVALID_PERIOD' });
   let target = `/jury/services/${connectionId}?result=STORE_UNAVAILABLE`;
   try {
     const decision = await runConnectedServiceEvidenceCollection({
@@ -1123,8 +1128,8 @@ export async function runConnectedServiceJuryReview(formData: FormData): Promise
   const actor = await getJuryActor();
   const connectionId = safeConnectionId(onboardingValue(formData, 'connectionId'));
   const evidenceId = onboardingValue(formData, 'evidenceId');
-  if (!actor.ok) redirect(`/jury/services?result=${actor.reason}`);
-  if (!connectionId || !/^[a-f0-9]{64}$/.test(evidenceId)) redirect('/jury/services?result=NOT_FOUND');
+  if (!actor.ok) juryRedirect('/services', { result: actor.reason });
+  if (!connectionId || !/^[a-f0-9]{64}$/.test(evidenceId)) juryRedirect('/services', { result: 'NOT_FOUND' });
   const reviewAccess = await guardServiceFeature({
     actor,
     feature: 'review.execute',
@@ -1135,7 +1140,7 @@ export async function runConnectedServiceJuryReview(formData: FormData): Promise
     permission: null,
     capability: null,
   });
-  if (!reviewAccess.ok) redirect(`/jury/services/${connectionId}?result=${featureRedirectCode(reviewAccess)}`);
+  if (!reviewAccess.ok) juryRedirect(`/services/${connectionId}`, { result: featureRedirectCode(reviewAccess) });
   let target = `/jury/services/${connectionId}?result=STORE_UNAVAILABLE`;
   try {
     const decision = await runConnectedServiceReview({

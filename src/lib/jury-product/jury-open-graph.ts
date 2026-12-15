@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SEO_ROBOTS_PRIVATE, SEO_ROBOTS_PUBLIC } from '@/lib/seo-robots';
 import { isJuryHost } from './jury-host';
 import { juryAppOrigin } from './jury-url';
 
@@ -13,8 +14,25 @@ export function requestHostname(hostHeader: string | null, forwardedHost: string
   return host.toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '');
 }
 
+/**
+ * Public marketing/legal surfaces on the Jury host may be indexed.
+ * Console routes stay noindex.
+ */
+export function isJuryPublicPath(pathname: string | null | undefined): boolean {
+  if (typeof pathname !== 'string' || !pathname.startsWith('/')) return false;
+  const path = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  const internal = path === '/jury' ? '/' : path.startsWith('/jury/') ? path.slice('/jury'.length) : path;
+  if (internal === '/' || internal === '') return true;
+  if (internal === '/login' || internal === '/signup') return true;
+  if (internal === '/legal/terms' || internal === '/legal/privacy') return true;
+  return false;
+}
+
 /** Open Graph for jury.aisleshub.com only; hub /jury paths keep the root AIsle preview. */
-export function juryHostOpenGraphMetadata(hostname: string): Metadata | null {
+export function juryHostOpenGraphMetadata(
+  hostname: string,
+  pathname: string | null = '/',
+): Metadata | null {
   if (!isJuryHost(hostname)) return null;
   const origin = juryAppOrigin() ?? `https://${hostname}`;
   const title = 'AIsles Jury';
@@ -26,11 +44,13 @@ export function juryHostOpenGraphMetadata(hostname: string): Metadata | null {
     height: 630,
     alt: JURY_OG_IMAGE_ALT,
   };
+  const publicPath = isJuryPublicPath(pathname);
   return {
     metadataBase: new URL(origin),
     title,
     description,
     applicationName: 'AIsles Jury',
+    robots: publicPath ? SEO_ROBOTS_PUBLIC : SEO_ROBOTS_PRIVATE,
     openGraph: {
       type: 'website',
       locale: 'ko_KR',
@@ -47,7 +67,7 @@ export function juryHostOpenGraphMetadata(hostname: string): Metadata | null {
       images: [image],
     },
     alternates: {
-      canonical: origin,
+      canonical: publicPath ? origin : undefined,
     },
   };
 }

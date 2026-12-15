@@ -21,17 +21,16 @@ test('dashboard stat aria labels describe count and destination', () => {
   );
 });
 
-test('home dashboard uses the four stored review counts', () => {
+test('home dashboard KPIs and CTA share homeNextAction destinations', () => {
   const cycle = readFileSync('src/app/(jury)/jury/improvement-cycle.tsx', 'utf8');
   assert.match(cycle, /전체 심사 요청/);
   assert.match(cycle, /진행 중 심사/);
   assert.match(cycle, /완료된 심사/);
   assert.match(cycle, /검증 필요/);
-  assert.match(cycle, /새로운 심사 시작/);
-  assert.match(cycle, /서비스 추가/);
-  assert.match(cycle, /서비스에서 심사하기/);
-  assert.match(cycle, /juryHref\(start\.href\)/);
-  assert.doesNotMatch(cycle, /새로운 심사 요청/);
+  assert.match(cycle, /homeNextAction\(board\)/);
+  assert.match(cycle, /juryHref\(next\.href\)/);
+  assert.match(cycle, /filter: 'attention'/);
   assert.match(cycle, /juryHref\('\/reviews'\)/);
   assert.doesNotMatch(cycle, /DashboardStatCard/);
+  assert.doesNotMatch(cycle, /juryHref\(start\.href\)/);
 });

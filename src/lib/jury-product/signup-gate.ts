@@ -1,6 +1,11 @@
 /** Jury signup approval. Organization OWNER is a different role and is not this admin. */
 
-export const JURY_SIGNUP_ADMIN_EMAIL = 'skidraw4@gmail.com';
+/** Fallback when `JURY_SIGNUP_ADMIN_EMAIL` env is unset. Prefer env in production. */
+export const JURY_SIGNUP_ADMIN_EMAIL_DEFAULT = 'skidraw4@gmail.com';
+
+export const JURY_SIGNUP_ADMIN_EMAIL =
+  (typeof process !== 'undefined' && process.env.JURY_SIGNUP_ADMIN_EMAIL?.trim().toLowerCase()) ||
+  JURY_SIGNUP_ADMIN_EMAIL_DEFAULT;
 
 /** Accounts created before this instant, and every row backfilled by the migration, stay approved. */
 export const SIGNUP_GATE_EPOCH = '2026-10-30T00:00:00.000Z';
@@ -24,7 +29,7 @@ function normalizeEmail(email: string | null | undefined): string {
 }
 
 export function isJurySignupAdmin(email: string | null | undefined): boolean {
-  return normalizeEmail(email) === JURY_SIGNUP_ADMIN_EMAIL;
+  return normalizeEmail(email) === normalizeEmail(JURY_SIGNUP_ADMIN_EMAIL);
 }
 
 /** A missing row is approved only as the grandfather fallback. New accounts persist PENDING first. */

@@ -48,7 +48,7 @@ test('home, the result list, and the summary header open the same report', () =>
   const recent = home.slice(home.indexOf('최근 심사 결과'), home.indexOf('주요 발견 사항'));
   assert.match(recent, /href=\{juryHref\(`\/reviews\/\$\{row\.id\}`\)\}/);
   assert.match(recent, /className=\{styles\.homeReportLink\} href=\{juryHref\(`\/reviews\/\$\{row\.id\}\/report`\)\}>리포트</);
-  const findings = home.slice(home.indexOf('주요 발견 사항'), home.indexOf('새로운 심사 시작'));
+  const findings = home.slice(home.indexOf('주요 발견 사항'), home.indexOf('styles.homeCta'));
   assert.doesNotMatch(findings, /\/report/);
   const ui = readFileSync('src/app/(jury)/jury/ui.tsx', 'utf8');
   const list = ui.slice(ui.indexOf('data-label="상세보기"'), ui.indexOf('data-label="완료일"'));

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { requireJuryOperator } from '@/lib/jury-product/admin-guard';
 import { isJuryStoreUnavailable } from '@/lib/jury-product/jury-db';
 import { juryHref } from '@/lib/jury-product/jury-url';
 import { planSignupDecision } from '@/lib/jury-product/signup-gate';
@@ -14,6 +15,8 @@ function resultHref(code: string): string {
 }
 
 export async function decideJurySignup(formData: FormData): Promise<void> {
+  const operator = await requireJuryOperator();
+  if (operator.ok) redirect(juryHref('/admin/signups'));
   const email = await readJurySessionEmail();
   const raw = String(formData.get('decision') ?? '');
   const action = raw === 'approve' || raw === 'reject' ? raw : null;
@@ -22,6 +25,7 @@ export async function decideJurySignup(formData: FormData): Promise<void> {
     adminEmail: email,
     action,
     reason: String(formData.get('reason') ?? ''),
+    operator: false,
   });
   if (!planned.ok) redirect(resultHref(planned.reason));
   const entry = await getJuryEntry();

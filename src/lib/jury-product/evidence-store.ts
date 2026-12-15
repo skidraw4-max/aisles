@@ -1,9 +1,11 @@
 /**
  * Stores product evidence. It does not reinterpret measurements.
- * The database unique key is designed in a migration that is not applied here.
+ * Identity uniqueness is enforced by `JuryEvidence_identity_key`
+ * (`tenantId`, `connectionId`, `purpose`, period, timezone, `contentHash`).
  */
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { JURY_INTERACTIVE_TRANSACTION } from './persistence-diagnostic';
+import { isPrismaUniqueViolation } from './prisma-unique-violation';
 import type { BuiltJuryEvidence } from './evidence-builder';
 import type { JuryEvidence, JuryNormalizedMetric } from './records';
 
@@ -51,17 +53,7 @@ function identityOf(evidence: BuiltJuryEvidence): EvidenceIdentity | null {
 }
 
 function uniqueViolation(error: unknown): boolean {
-  if (!error || typeof error !== 'object' || !('code' in error)) return false;
-  const code = String((error as { code?: unknown }).code);
-  if (code === 'P2002' || code === '23505') return true;
-  if (code !== 'P2010') return false;
-  const meta = (error as { meta?: unknown }).meta;
-  const driver =
-    meta && typeof meta === 'object' ? (meta as { driverAdapterError?: unknown }).driverAdapterError : null;
-  const cause = driver && typeof driver === 'object' ? (driver as { cause?: unknown }).cause : null;
-  if (!cause || typeof cause !== 'object') return false;
-  const detail = cause as { originalCode?: unknown; kind?: unknown };
-  return detail.originalCode === '23505' || detail.kind === 'UniqueConstraintViolation';
+  return isPrismaUniqueViolation(error);
 }
 
 export async function runProductEvidencePersist(command: PersistCommand, tx: EvidenceWriteTx): Promise<PersistResult> {
