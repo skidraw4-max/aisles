@@ -37,7 +37,7 @@ export const UI_CONFIG_SEED: readonly UiConfigSeedRow[] = [
   { key: 'corridor.all', value: '전체', description: '메인 네비·콘텐츠 탭 — 전체' },
   { key: 'corridor.lab', value: 'AI 연구소', description: '복도 표시명 (LAB/RECIPE)' },
   { key: 'corridor.gallery', value: '쇼케이스', description: '복도 표시명 (GALLERY)' },
-  { key: 'corridor.lounge', value: 'AI 트렌드', description: '복도 표시명 (LOUNGE)' },
+  { key: 'corridor.lounge', value: 'AI 뉴스', description: '복도 표시명 (LOUNGE)' },
   { key: 'corridor.gossip', value: '커뮤니티', description: '복도 표시명 (GOSSIP)' },
   { key: 'corridor.build', value: '제작기', description: '복도 표시명 (BUILD)' },
   { key: 'corridor.launch', value: '출시', description: '복도 표시명 (LAUNCH)' },
@@ -58,34 +58,34 @@ export const UI_CONFIG_SEED: readonly UiConfigSeedRow[] = [
   // 홈 히어로 (page.tsx)
   {
     key: 'home.hero.eyebrow_home',
-    value: '프롬프트 레시피 · 역설계 · 워크플로우',
-    description: '홈 히어로 소제목(복도 미선택)',
+    value: 'AI NEWS · 해외 소식을 한국어로',
+    description: '홈 히어로 소제목(복도 미선택) — B-first',
   },
   {
     key: 'home.hero.eyebrow_filtered',
-    value: 'Four aisles, one workspace',
-    description: '홈 히어로 소제목(복도 선택)',
+    value: 'AIsle corridor',
+    description: '홈 히어로 소제목(복도 선택) — 표시는 복도 라벨 우선',
   },
   {
     key: 'home.hero.title_home_line1',
-    value: 'AI 프롬프트를 분석하고 역설계하다',
-    description: '홈 히어로 제목 1행',
+    value: '해외 AI 뉴스를 한국어로',
+    description: '홈 히어로 제목 1행 — B-first',
   },
   {
     key: 'home.hero.title_home_line2_accent',
-    value: 'AIsle',
-    description: '홈 히어로 제목 강조',
+    value: '빠르게 읽는',
+    description: '홈 히어로 제목 강조 — B-first',
   },
   {
     key: 'home.hero.title_home_line2_rest',
-    value: ': 당신만의 레시피 저장소',
-    description: '홈 히어로 제목 2행 나머지',
+    value: ' 곳',
+    description: '홈 히어로 제목 2행 나머지 — B-first',
   },
   {
     key: 'home.hero.lead_home',
     value:
-      '모든 AI 결과물 속 숨겨진 프롬프트를 AI Vision으로 추출하고, 최적화된 마케팅 워크플로우를 구축하세요.',
-    description: '홈 히어로 리드(복도 미선택)',
+      '글로벌 AI·테크 소식을 한국어로 요약해 모았습니다. 오늘은 어떤 뉴스가 올라왔는지 확인해 보세요.',
+    description: '홈 히어로 리드(복도 미선택) — B-first',
   },
   {
     key: 'home.hero.lead_filtered',
@@ -95,8 +95,8 @@ export const UI_CONFIG_SEED: readonly UiConfigSeedRow[] = [
   },
   {
     key: 'home.hero.cta_primary',
-    value: '프롬프트 역분석 시작하기',
-    description: '홈 히어로 주요 CTA',
+    value: 'AI 뉴스 둘러보기',
+    description: '홈 히어로 주요 CTA — B-first',
   },
 
   // 메인 히어로 캐러셀 (HomeMainHero)
@@ -242,13 +242,13 @@ export const UI_CONFIG_SEED: readonly UiConfigSeedRow[] = [
     value: '1',
     description: '이번 주 질문 카드 노출 (1=노출, 0=숨김)',
   },
-  { key: 'home.prompt.title', value: '이번 주 질문', description: '이번 주 질문 카드 제목' },
+  { key: 'home.prompt.title', value: '이번 주, 이 뉴스 어떻게 보셨나요?', description: '이번 주 질문 카드 제목' },
   {
     key: 'home.prompt.body',
-    value: '이번 주 가장 유용했던 AI 도구나 프롬프트를 한 줄로 공유해 주세요.',
-    description: '이번 주 질문 카드 본문 (매주 교체)',
+    value: '최근 AI 뉴스 중 가장 인상 깊었던 소식이나 의견을 한 줄로 남겨 주세요.',
+    description: '이번 주 질문 카드 본문 (매주 교체) — B-first 뉴스 맥락',
   },
-  { key: 'home.prompt.cta', value: '이야기 남기기', description: '이번 주 질문 카드 버튼' },
+  { key: 'home.prompt.cta', value: '의견 남기기', description: '이번 주 질문 카드 버튼' },
 ] as const;
 
 /** 시드/폴백용 key → value 맵 */

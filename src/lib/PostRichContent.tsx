@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import type { ReactNode } from 'react';
 import { isTrustedMediaUrl } from '@/lib/r2-url';
 import { isVideoUrl } from '@/lib/post-media-urls';
 
@@ -26,6 +27,57 @@ function splitContentWithEmbeds(text: string): Segment[] {
   return out;
 }
 
+/** 제한적 인라인 마크다운: **bold** / __bold__ 만 React 노드로. XSS 없이 텍스트 노드만. */
+export function renderInlineMarkdown(text: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  const re = /(\*\*|__)(.+?)\1/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  let key = 0;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) nodes.push(text.slice(last, m.index));
+    nodes.push(<strong key={`b-${key++}`}>{m[2]}</strong>);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) nodes.push(text.slice(last));
+  return nodes;
+}
+
+/** 헤딩 줄(`## `)을 블록으로, 나머지는 인라인 볼드만 적용. */
+export function renderPlainMarkdownBlocks(text: string, textClassName?: string): ReactNode[] {
+  const lines = text.split('\n');
+  const out: ReactNode[] = [];
+  lines.forEach((line, i) => {
+    const heading = /^(#{1,6})\s+(.*)$/.exec(line);
+    const body = heading ? heading[2] : line;
+    const inline = renderInlineMarkdown(body);
+    if (heading) {
+      const level = Math.min(heading[1].length, 3);
+      if (level <= 2) {
+        out.push(
+          <h2 key={`h-${i}`} className={textClassName} style={{ fontSize: '1.15em', fontWeight: 700 }}>
+            {inline}
+          </h2>
+        );
+      } else {
+        out.push(
+          <h3 key={`h-${i}`} className={textClassName} style={{ fontSize: '1.05em', fontWeight: 700 }}>
+            {inline}
+          </h3>
+        );
+      }
+    } else {
+      out.push(
+        <span key={`t-${i}`} className={textClassName}>
+          {inline}
+          {i < lines.length - 1 ? '\n' : null}
+        </span>
+      );
+    }
+  });
+  return out;
+}
+
 type Props = {
   text: string;
   className?: string;
@@ -34,22 +86,18 @@ type Props = {
 };
 
 /**
- * 본문에 포함된 마크다운 형식 `![alt](url)` 만 안전하게 렌더링합니다.
- * 신뢰 URL이 아니면 원문 문자열로만 표시합니다.
+ * 본문의 `![alt](url)` 임베드 + 제한적 헤딩/볼드 렌더.
+ * 신뢰 URL이 아니면 임베드 원문을 표시합니다.
  */
 export function PostRichContent({ text, className, textClassName, embedMediaClassName }: Props) {
   if (!text.trim()) return null;
   const segments = splitContentWithEmbeds(text);
 
   return (
-    <div className={className}>
+    <div className={className} style={{ whiteSpace: 'pre-wrap' }}>
       {segments.map((seg, i) => {
         if (seg.type === 'text') {
-          return (
-            <span key={i} className={textClassName}>
-              {seg.value}
-            </span>
-          );
+          return <span key={i}>{renderPlainMarkdownBlocks(seg.value, textClassName)}</span>;
         }
         if (!isTrustedMediaUrl(seg.url)) {
           return (

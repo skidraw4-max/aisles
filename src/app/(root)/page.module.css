@@ -163,31 +163,21 @@
   overflow: hidden;
 }
 
+/* Crossfade 제거: 전환 중 두 슬라이드 문구가 겹치지 않도록 활성만 즉시 표시 */
 .heroCarouselSlide {
   position: absolute;
   inset: 0;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateY(6px);
-  transition:
-    opacity 0.45s ease,
-    transform 0.45s ease,
-    visibility 0.45s;
+  z-index: 0;
 }
 
 .heroCarouselSlide[data-active='true'] {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transform: translateY(0);
   z-index: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .heroCarouselSlide {
-    transition: none;
-  }
 }
 
 /* 두 슬라이드 동일 패딩·그리드; 테마만 variant로 분리 */

@@ -1,3 +1,114 @@
+﻿# Plan: B-first 서비스 개선 (P0 신뢰 + 홈/히어로 뉴스 중심)
+
+**Status:** Phase A+B 구현 완료 (2026-12-16). 배포·실기기 헤더 확인은 후속.  
+**근거 문서:** `aisleshub-improvement-proposal.pdf` (2026-12-16)  
+**정체성 결정:** **B-first** — 홈·히어로·활성도 주력 = AI 뉴스(LOUNGE). 레시피(LAB+GALLERY)는 조건부 승격.  
+**이번 스프린트 범위:** PDF (b) = **P0 전부 + 홈/히어로 뉴스 재배치**. 메뉴 10→6 축소·카드 복사수·검색 고도화·P2/P3는 **제외**.  
+**유지:** Launch 배너(`LaunchFeedSlider` / `fetchHomeLaunchBannerPosts` / admin launch-banners) **현재 상태 유지**.  
+**펄스:** “최근 24시간” 문구·집계를 **뉴스(LOUNGE) 기준**으로 맞춤.
+
+## 한 줄 목표
+방문자가 5초 안에 “해외 AI 뉴스를 한국어로 빠르게 읽는 곳”으로 이해하고, P0 버그로 신뢰를 잃지 않게 한다. 레시피는 승격 조건 충족 전까지만 2순위 노출.
+
+## 레시피 승격 조건 (문서화만, 이번 스프린트 코드 자동화 선택)
+- 최근 30일 `AI_LAB` + `GALLERY` 신규 글 ≥ 10건
+- 그중 **운영자 외 작성자 포함** (`User.role !== ADMIN` 또는 합의된 운영자 userId 목록 제외)
+- 충족 시: 홈 상단·메뉴 강조로 레시피 승격하는 **후속 스프린트**에서 처리. 이번엔 조건·측정 헬퍼/운영 문서만 가능(구현은 승인 시 선택).
+
+## Phase A — P0 신뢰 복구 (TDD 먼저)
+
+### A1. LAB 등 인기순·댓글순 빈 목록
+- **원인 가설(코드):** `FEED_SORT_WINDOW_DAYS=7` → 복도에 7일 내 글이 없으면 빈 상태.
+- **수정:** 카테고리 필터 시 윈도우 완화 또는 “창 안 0건이면 latest로 폴백 + 안내”, 진짜 0건일 때만 Empty.
+- 파일: `feed-sort.ts`, `home-feed.ts`, `HomeFeedSortToggle`/`HomeAllFeed` 빈 상태 카피, 테스트 `feed-sort.test.ts` 확장.
+- **완료:** 모든 복도·정렬에서 글이 있으면 목록 반환.
+
+### A2. 히어로 슬라이드 문구 겹침
+- `HomeHeroCarousel` + `.heroCarouselSlide` 전환: 비활성 슬라이드 완전 비가시/언마운트 또는 opacity·pointer-events 정리.
+- **완료:** 전환 중 두 문구 겹침 재현 불가(수동 + 가능하면 CSS/상태 테스트).
+
+### A3. 검게 비어 보이는 이미지
+- `MediaThumb`에 로드 실패 폴백(플레이스홀더) 추가. `PostThumbnail` 패턴 재사용.
+- 갤러리·게임 썸네일 경로 우선.
+- **완료:** 실패 시 검은 박스 0(플레이스홀더).
+
+### A4. 가입 동의·비밀번호 규칙
+- `AuthModal` Join: 약관·개인정보 동의 체크(필수), 비밀번호 규칙 문구를 입력 전 표시.
+- `api/auth/signup`: 서버에서도 동의 플래그 검증(클라이언트만 금지).
+- **완료:** 미동의 제출 불가(UI+API), 규칙 사전 노출.
+
+### A5. 마크다운 기호 노출
+- 목록·검색 스니펫·상세에서 `##`/`**` raw 노출 제거.
+- 선택: (1) 뉴스 formatter가 MD 대신 HTML/plain 구조화 (2) `PostRichContent`에 제한적 MD(헤딩·볼드) 렌더 (3) 리스트용 stripMarkdown.
+- 범위: 목록·검색·상세 기호 0건. 과도한 풀 MD 엔진 도입은 비권장 — 최소 렌더/스트립.
+- 파일: `PostRichContent.tsx`, geeknews/mit/aibreakfast formatters, 검색 결과 렌더.
+
+### A6. 헤더 가로 스크롤바
+- `SiteHeader.module.css` `.navQuasi` 등: 1920·1440·1280에서 1단, Join/Login이 검색 아래로 밀리지 않게.
+- **완료:** 해당 폭에서 가로 스크롤바 없음(수동 확인 체크리스트).
+
+### A7. 메타·명칭·오타
+- LOUNGE 표기·SEO·eyebrow를 **AI 뉴스**로 통일(URL 슬러그 `LOUNGE` 유지 가능, 표시명·메타만).
+- LAB 필터 시 eyebrow가 ‘AI NEWS’로 잘못 나오는 경로 수정(`home.hero.eyebrow_filtered` / 카테고리별 키).
+- 알려진 오타(‘바탄화면용’, ‘찾기등을’) 수정.
+- **완료:** 섹션 표시명·메타·eyebrow 일치.
+
+### A8. 빈 광고 박스
+- `AdBanner`: 슬롯 미충전/실패 시 영역 collapse(또는 자체 프로모션). Launch 배너와 무관.
+- **완료:** 빈 ‘광고’ 박스 미노출. **LaunchFeedSlider는 손대지 않음.**
+
+## Phase B — 홈/히어로 뉴스 중심 (P0 이후 또는 병행 가능하나 히어로 카피는 B)
+
+### B1. 히어로 가치 제안 (B안)
+- 미필터 홈 히어로 카피(ui-config): 뉴스 중심 한 문장 + CTA(뉴스 둘러보기 / 검색).
+- 앱 설치·운세·레시피 슬라이드 무게 축소: **정적 1장 또는 뉴스 우선 1~2장**.  
+  - **Launch 배너(피드 하단 featured)는 유지.**  
+  - 히어로 안 `AppLaunchBanner` 슬라이드는 “얇게 유지 or 하단 이동” — 기본안: **히어로에서 제거하지 말고 비중만 축소**(슬라이드 순서 뒤로 / 자동재생 주기 조정). 완전 제거는 별도 승인.
+- Fortune/Prompt 히어로 슬라이드: 제거 또는 뒤로.
+
+### B2. 홈 펄스·프롬프트 뉴스 정렬
+- `getHomePulse`: 집계를 **LOUNGE(AI 뉴스) 중심**으로 (글 수 = LOUNGE 24h, 댓글도 LOUNGE 글에 달린 것만 또는 문구를 “AI 뉴스”로 명시).
+- `homePulseSummary` 문구: 예) `최근 24시간 · AI 뉴스 N건 · 댓글 M개` — 0이면 숨김 유지.
+- `home.prompt.*` / `HomePromptCard`: 뉴스·트렌드 맥락 카피로 조정(LOUNGE 글쓰기 진입 유지 가능).
+- 테스트: `home-pulse-format.test.ts` 갱신.
+
+### B3. 홈 섹션 우선순위 (최소 개입)
+- 이번 스프린트는 **전면 재배열(용도 타일 등)까지 가지 않음**.  
+- 할 일: 히어로·펄스·카피가 뉴스를 말하고, 레시피/갤러리/운세 블록이 히어로와 **같은 무게로 경쟁하지 않게** 노출 순서·카피만 조정.
+- Launch 배너 블록: **변경 없음**.
+
+## Out of scope (이번 스프린트)
+- 메뉴 10→6, BUILD/LAUNCH 탭 통합, 카드 내 복사 버튼·복사 수 DB, 검색 필터/하이라이트/중복 묶기
+- 소셜 로그인, 게임 게스트 플레이, MBTI 필터, 개인화
+- Jury 제품, 모바일 실기기·스크린리더 전수(체크리스트만)
+- Launch 배너 로직·admin·슬라이더 변경
+
+## 테스트 전략 (TDD)
+1. 실패하는 테스트 먼저 → 구현 → 초록.
+2. 순수 함수 우선: feed-sort 폴백, stripMarkdown/요약, pulse LOUNGE 필터, signup consent 검증 헬퍼, recipe-promotion 조건 헬퍼(넣을 경우).
+3. 컴포넌트/CSS(헤더·캐러셀·광고 collapse)는 가능하면 단위 + 수동 체크리스트.
+
+## 보안·성능 리뷰 항목 (완료 시 보고)
+- signup: 동의·비밀번호는 서버 필수. 클라이언트만 막지 않음.
+- markdown: XSS — 허용 태그/이스케이프 화이트리스트.
+- feed-sort 폴백: 쿼리 폭주 방지(윈도우·limit 상한 유지).
+- AdBanner collapse: CLS 최소화(예약 높이 → 실패 시 제거 타이밍 명시).
+- pulse LOUNGE 필터: 기존 `unstable_cache` 태그 유지, 키 버전 bump.
+
+## Done when
+- [ ] P0 A1–A8 완료 기준 충족
+- [ ] 홈 히어로·펄스가 뉴스 주력을 말함
+- [ ] Launch 배너 동작·노출 위치 기존과 동일
+- [ ] 관련 테스트 통과, 보안·성능 리뷰 보고
+- [ ] (선택) 레시피 승격 조건 헬퍼/문서
+
+## 승인 요청
+위 Phase A → B 순으로 진행할까요? 수정·제외할 P0 항목이 있으면 알려주세요. **승인 전까지 코드 변경 없음.**
+
+---
+
+---
+
 # Plan: 홈 "멈춰있는 느낌" 개선 (활기 신호·정렬·참여·공급·캐시)
 
 **Status:** Phase 1 done (relative-time, home-pulse, 댓글 시 홈 캐시 무효화, 카드·행 NEW/댓글 수). Tests 31 pass, `tsc --noEmit` clean. Phase 2–4 awaiting go-ahead. 범위: 홈(`/`, `/?category=*`). 원인: 콘텐츠 부족 + 정적 UI 둘 다. 사용자 상황: 방문자는 있으나 작성·댓글이 적음.

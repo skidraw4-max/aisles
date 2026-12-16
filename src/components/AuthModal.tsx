@@ -3,18 +3,18 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { signInWithOAuth } from '@/lib/capacitor-oauth';
-import { getAuthCallbackSiteUrl, getPublicSiteUrl } from '@/lib/site-url';
-import { isSafeRelativePath } from '@/lib/auth/auth-redirect';
-import { withEmailFlowMarker } from '@/lib/auth/auth-callback-error';
+import { getPublicSiteUrl } from '@/lib/site-url';
 import { syncPrismaUserWithAuth } from '@/lib/sync-prisma-user';
-import { ACCOUNT_EMAIL_CONFLICT_MESSAGE, runProfileSync } from '@/lib/auth/account-email-conflict';
-import { FORGOT_RETRY, juryForgotPasswordMessage } from '@/lib/auth/forgot-password-message';
-import { juryLoginErrorMessage } from '@/lib/jury-product/jury-signup';
 import { GoogleIcon } from '@/components/GoogleIcon';
 import styles from './AuthModal.module.css';
 
+import {
+  MIN_SIGNUP_PASSWORD_LENGTH,
+  SIGNUP_PASSWORD_RULE_HINT,
+} from '@/lib/signup-consent';
+
 const EMAIL_FIELD_HINT =
-  '차후 알림 및 비밀번호 찾기등을 사용하시려면 유효한 이메일을 입력해 주세요.';
+  '차후 알림 및 비밀번호 찾기를 사용하시려면 유효한 이메일을 입력해 주세요.';
 
 type Mode = 'login' | 'signup' | 'forgot';
 
@@ -39,6 +39,8 @@ export function AuthModal({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
+  const [agreeTerms, setAgreeTerms] = useState(false);
+  const [agreePrivacy, setAgreePrivacy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -70,14 +72,14 @@ export function AuthModal({
 
   const resetFeedback = () => setMessage(null);
 
-  /** Profile sync: conflict => fixed message, stay in the modal (session is kept). Other failures keep the previous non-blocking behavior. */
-  async function syncProfileOrReportConflict(accessToken: string): Promise<boolean> {
-    const outcome = await runProfileSync(syncPrismaUserWithAuth, accessToken);
-    if (outcome === 'conflict') {
-      setMessage({ type: 'err', text: ACCOUNT_EMAIL_CONFLICT_MESSAGE });
-      return false;
-    }
-    return true;
+  function syncProfileInBackground(accessToken: string) {
+    // 로그인/회원가입 전환 속도를 위해 프로필 동기화는 비동기 후행 처리
+    void syncPrismaUserWithAuth(accessToken).catch((err: unknown) => {
+      console.warn(
+        '[auth] profile sync deferred failed:',
+        err instanceof Error ? err.message : String(err)
+      );
+    });
   }
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -89,11 +91,11 @@ export function AuthModal({
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
       if (!data.session) throw new Error('세션을 받지 못했습니다.');
-      if (!(await syncProfileOrReportConflict(data.session.access_token))) return;
+      syncProfileInBackground(data.session.access_token);
       onAuthed();
       onClose();
     } catch (err: unknown) {
-      setMessage({ type: 'err', text: juryLoginErrorMessage(err instanceof Error ? err['message'] : '') });
+      setMessage({ type: 'err', text: err instanceof Error ? err.message : '로그인에 실패했습니다.' });
     } finally {
       setLoading(false);
     }
@@ -106,6 +108,14 @@ export function AuthModal({
       setMessage({ type: 'err', text: '닉네임을 입력해 주세요.' });
       return;
     }
+    if (password.length < MIN_SIGNUP_PASSWORD_LENGTH) {
+      setMessage({ type: 'err', text: SIGNUP_PASSWORD_RULE_HINT });
+      return;
+    }
+    if (!agreeTerms || !agreePrivacy) {
+      setMessage({ type: 'err', text: '이용약관과 개인정보처리방침에 동의해 주세요.' });
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/auth/signup', {
@@ -115,6 +125,8 @@ export function AuthModal({
           email: email.trim(),
           password,
           username: username.trim(),
+          agreeTerms: true,
+          agreePrivacy: true,
         }),
       });
       const raw = await res.text();
@@ -135,12 +147,12 @@ export function AuthModal({
           password,
           options: {
             data: { username: username.trim() },
-            ...(site ? { emailRedirectTo: withEmailFlowMarker(`${site}/auth/callback`) } : {}),
+            ...(site ? { emailRedirectTo: `${site}/auth/callback` } : {}),
           },
         });
         if (error) throw error;
         if (data.session) {
-          if (!(await syncProfileOrReportConflict(data.session.access_token))) return;
+          syncProfileInBackground(data.session.access_token);
           onAuthed();
           onClose();
           return;
@@ -163,7 +175,7 @@ export function AuthModal({
       });
       if (error) throw error;
       if (!data.session) throw new Error('세션을 받지 못했습니다. 로그인 화면에서 다시 시도해 주세요.');
-      if (!(await syncProfileOrReportConflict(data.session.access_token))) return;
+      syncProfileInBackground(data.session.access_token);
       onAuthed();
       onClose();
     } catch (err: unknown) {
@@ -175,11 +187,11 @@ export function AuthModal({
 
   /** Supabase `resetPasswordForEmail`: 입력한 이메일로만 복구 메일 발송(존재 여부는 응답에 드러내지 않는 것이 권장). */
   function buildOAuthCallbackUrl(): string {
-    const base = getAuthCallbackSiteUrl().replace(/\/$/, '');
+    const base = getPublicSiteUrl().replace(/\/$/, '');
     const url = new URL('/auth/callback', `${base}/`);
     if (typeof window !== 'undefined' && window.location.pathname === '/login') {
       const next = new URLSearchParams(window.location.search).get('next');
-      if (isSafeRelativePath(next)) {
+      if (next?.startsWith('/') && !next.startsWith('//')) {
         url.searchParams.set('next', next);
       }
     }
@@ -198,7 +210,7 @@ export function AuthModal({
     } catch (err: unknown) {
       setMessage({
         type: 'err',
-        text: juryLoginErrorMessage(err instanceof Error ? err['message'] : 'Google 계정으로 진행할 수 없어요.'),
+        text: err instanceof Error ? err.message : 'Google 계정으로 진행할 수 없습니다.',
       });
       setLoading(false);
     }
@@ -215,16 +227,21 @@ export function AuthModal({
         body: JSON.stringify({ email: email.trim() }),
       });
       const raw = await res.text();
-      let data: { code?: unknown; message?: unknown } = {};
+      let data: { error?: string } = {};
       try {
-        data = raw ? (JSON.parse(raw) as { code?: unknown; message?: unknown }) : {};
+        data = raw ? (JSON.parse(raw) as { error?: string }) : {};
       } catch {
-        data = {};
+        /* 비 JSON(프록시 HTML 등) */
       }
-      const text = juryForgotPasswordMessage(data.code, data.message);
-      setMessage({ type: data.code === 'sent' ? 'ok' : 'err', text });
-    } catch {
-      setMessage({ type: 'err', text: FORGOT_RETRY });
+      if (!res.ok) {
+        throw new Error(data.error || raw?.slice(0, 160) || '요청에 실패했습니다.');
+      }
+      setMessage({
+        type: 'ok',
+        text: '입력하신 이메일로 비밀번호 변경 링크를 보냈습니다. 메일함(스팸함)을 확인한 뒤 링크를 눌러 새 비밀번호를 설정해 주세요.',
+      });
+    } catch (err: unknown) {
+      setMessage({ type: 'err', text: err instanceof Error ? err.message : '요청에 실패했습니다.' });
     } finally {
       setLoading(false);
     }
@@ -334,11 +351,50 @@ export function AuthModal({
 
         {mode === 'signup' && (
           <form className={styles.form} onSubmit={handleSignup}>
+            <label className={styles.checkLabel} htmlFor="auth-signup-agree-terms">
+              <input
+                id="auth-signup-agree-terms"
+                type="checkbox"
+                checked={agreeTerms}
+                onChange={(e) => setAgreeTerms(e.target.checked)}
+                required
+              />
+              <span>
+                <a href="/legal/terms" target="_blank" rel="noopener noreferrer">
+                  이용약관
+                </a>
+                에 동의합니다 (필수)
+              </span>
+            </label>
+            <label className={styles.checkLabel} htmlFor="auth-signup-agree-privacy">
+              <input
+                id="auth-signup-agree-privacy"
+                type="checkbox"
+                checked={agreePrivacy}
+                onChange={(e) => setAgreePrivacy(e.target.checked)}
+                required
+              />
+              <span>
+                <a href="/legal/privacy" target="_blank" rel="noopener noreferrer">
+                  개인정보처리방침
+                </a>
+                에 동의합니다 (필수)
+              </span>
+            </label>
             <button
               type="button"
               className={styles.googleBtn}
-              onClick={() => void handleGoogleOAuth()}
-              disabled={loading}
+              onClick={() => {
+                if (!agreeTerms || !agreePrivacy) {
+                  setMessage({
+                    type: 'err',
+                    text: '이용약관과 개인정보처리방침에 동의해 주세요.',
+                  });
+                  return;
+                }
+                void handleGoogleOAuth();
+              }}
+              disabled={loading || !agreeTerms || !agreePrivacy}
             >
               <GoogleIcon />
               Google 계정으로 가입하기
@@ -388,10 +444,18 @@ export function AuthModal({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                minLength={6}
+                minLength={MIN_SIGNUP_PASSWORD_LENGTH}
+                aria-describedby="auth-signup-password-hint"
               />
             </label>
-            <button type="submit" className={styles.primary} disabled={loading}>
+            <p id="auth-signup-password-hint" className={styles.emailHint}>
+              {SIGNUP_PASSWORD_RULE_HINT}
+            </p>
+            <button
+              type="submit"
+              className={styles.primary}
+              disabled={loading || !agreeTerms || !agreePrivacy}
+            >
               {loading ? '처리 중…' : '가입하기'}
             </button>
           </form>

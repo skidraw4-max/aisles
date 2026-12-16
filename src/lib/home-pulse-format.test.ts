@@ -7,22 +7,22 @@ test('homePulseSummary: hidden when nothing happened or data is missing', () => 
   assert.equal(homePulseSummary({ posts24h: 0, comments24h: 0 }), null);
 });
 
-test('homePulseSummary: both counts', () => {
+test('homePulseSummary: both counts (AI 뉴스 wording)', () => {
   assert.equal(
     homePulseSummary({ posts24h: 3, comments24h: 12 }),
-    '최근 24시간 · 새 글 3개 · 새 댓글 12개'
+    '최근 24시간 · AI 뉴스 3건 · 댓글 12개'
   );
 });
 
 test('homePulseSummary: only posts or only comments', () => {
-  assert.equal(homePulseSummary({ posts24h: 2, comments24h: 0 }), '최근 24시간 · 새 글 2개');
-  assert.equal(homePulseSummary({ posts24h: 0, comments24h: 5 }), '최근 24시간 · 새 댓글 5개');
+  assert.equal(homePulseSummary({ posts24h: 2, comments24h: 0 }), '최근 24시간 · AI 뉴스 2건');
+  assert.equal(homePulseSummary({ posts24h: 0, comments24h: 5 }), '최근 24시간 · 댓글 5개');
 });
 
 test('homePulseSummary: groups thousands with commas', () => {
   assert.equal(
     homePulseSummary({ posts24h: 1234, comments24h: 0 }),
-    '최근 24시간 · 새 글 1,234개'
+    '최근 24시간 · AI 뉴스 1,234건'
   );
 });
 

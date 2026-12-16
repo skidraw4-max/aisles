@@ -1,9 +1,13 @@
 import { createAdminClient, hasServiceRoleKey } from '@/lib/supabase/admin';
+import {
+  MIN_SIGNUP_PASSWORD_LENGTH,
+  parseSignupConsent,
+  validateSignupPassword,
+} from '@/lib/signup-consent';
 import { sanitizeUsername } from '@/lib/username';
 import { NextResponse } from 'next/server';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD = 6;
 
 const SERVICE_ROLE_HINT =
   '배포 환경(Vercel 등)에 SUPABASE_SERVICE_ROLE_KEY 를 넣어 주세요. Supabase Dashboard → Settings → API 의 service_role 키입니다. 저장 후 재배포가 필요할 수 있습니다.';
@@ -28,7 +32,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: '요청 형식이 올바르지 않습니다.' }, { status: 400 });
   }
 
-  const o = body as { email?: unknown; password?: unknown; username?: unknown };
+  const o = body as {
+    email?: unknown;
+    password?: unknown;
+    username?: unknown;
+    agreeTerms?: unknown;
+    agreePrivacy?: unknown;
+  };
   const email = typeof o.email === 'string' ? o.email.trim() : '';
   const password = typeof o.password === 'string' ? o.password : '';
   const usernameRaw = typeof o.username === 'string' ? o.username.trim() : '';
@@ -36,11 +46,20 @@ export async function POST(request: Request) {
   if (!email || !EMAIL_RE.test(email)) {
     return NextResponse.json({ error: '유효한 이메일을 입력해 주세요.' }, { status: 400 });
   }
-  if (password.length < MIN_PASSWORD) {
-    return NextResponse.json({ error: `비밀번호는 ${MIN_PASSWORD}자 이상이어야 합니다.` }, { status: 400 });
+  if (!validateSignupPassword(password)) {
+    return NextResponse.json(
+      { error: `비밀번호는 ${MIN_SIGNUP_PASSWORD_LENGTH}자 이상이어야 합니다.` },
+      { status: 400 }
+    );
   }
   if (!usernameRaw) {
     return NextResponse.json({ error: '닉네임을 입력해 주세요.' }, { status: 400 });
+  }
+  if (!parseSignupConsent(o.agreeTerms) || !parseSignupConsent(o.agreePrivacy)) {
+    return NextResponse.json(
+      { error: '이용약관과 개인정보처리방침에 동의해 주세요.' },
+      { status: 400 }
+    );
   }
 
   const emailLocal = email.split('@')[0] ?? 'user';

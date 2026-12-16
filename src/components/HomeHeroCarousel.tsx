@@ -51,13 +51,15 @@ export function HomeHeroCarousel({ fortune, prompt }: HomeHeroCarouselProps) {
     setHideAppLaunch(isCapacitorNative());
   }, []);
 
+  /** B-first: 뉴스(프롬프트 슬롯 카피) → 운세 → 앱 설치(비중 축소·맨 뒤) */
   const slides = useMemo<SlideMeta[]>(() => {
-    const items: SlideMeta[] = [];
+    const items: SlideMeta[] = [
+      { key: 'prompt', label: 'AI 뉴스', variant: 'prompt' },
+      { key: 'fortune', label: 'AI Fortune', variant: 'fortune' },
+    ];
     if (!hideAppLaunch) {
       items.push({ key: 'app-launch', label: 'Android 앱 출시', variant: 'app-launch' });
     }
-    items.push({ key: 'fortune', label: 'AI Fortune', variant: 'fortune' });
-    items.push({ key: 'prompt', label: '프롬프트 역설계', variant: 'prompt' });
     return items;
   }, [hideAppLaunch]);
 

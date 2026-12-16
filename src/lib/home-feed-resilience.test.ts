@@ -34,6 +34,10 @@ describe('clipHomeFeedContent', () => {
     assert.equal(clipHomeFeedContent('짧은 본문'), '짧은 본문');
   });
 
+  it('strips markdown markers so lists do not show ## or **', () => {
+    assert.equal(clipHomeFeedContent('## 배경\n**중요** 요약'), '배경\n중요 요약');
+  });
+
   it('clips long content to snippet max with ellipsis', () => {
     const long = '가'.repeat(FEED_CONTENT_SNIPPET_MAX + 40);
     const clipped = clipHomeFeedContent(long);

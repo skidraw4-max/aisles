@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { clipHomeFeedContent } from '@/lib/home-feed-resilience';
 import {
   FEED_SORT_CANDIDATE_LIMIT,
+  feedSortNeedsUnwindowedFallback,
   feedSortSince,
   paginateSorted,
   sortFeedPosts,
@@ -115,12 +116,20 @@ export async function fetchFeedPosts(
 
     if (sort !== 'latest') {
       const now = new Date();
-      const candidates = await prisma.post.findMany({
+      let candidates = await prisma.post.findMany({
         where: { ...where, createdAt: { gte: feedSortSince(now) } },
         orderBy: { createdAt: 'desc' },
         take: FEED_SORT_CANDIDATE_LIMIT,
         select: HOME_FEED_SELECT,
       });
+      if (feedSortNeedsUnwindowedFallback(candidates.length)) {
+        candidates = await prisma.post.findMany({
+          where,
+          orderBy: { createdAt: 'desc' },
+          take: FEED_SORT_CANDIDATE_LIMIT,
+          select: HOME_FEED_SELECT,
+        });
+      }
       const { posts: page, hasMore } = paginateSorted(
         sortFeedPosts(candidates, sort, now),
         skip,

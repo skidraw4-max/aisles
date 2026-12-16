@@ -223,13 +223,13 @@ export default async function HomePage({ searchParams }: PageProps) {
               titleLine2Accent: ui['home.hero.title_home_line2_accent'] ?? '',
               titleLine2Rest: ui['home.hero.title_home_line2_rest'] ?? '',
               lead: ui['home.hero.lead_home'] ?? '',
-              ctaHref: '/?category=LAB',
+              ctaHref: '/?category=LOUNGE',
               ctaLabel: ui['home.hero.cta_primary'] ?? '',
             }}
           />
         ) : (
           <section className={styles.hero}>
-            <p className={styles.eyebrow}>{ui['home.hero.eyebrow_filtered']}</p>
+            <p className={styles.eyebrow}>{corridorLabel(ui, filterCategory)}</p>
             <h1 className={styles.heroTitle}>
               {corridorLabel(ui, filterCategory)} <span style={{ fontWeight: 600 }}>aisle</span>
             </h1>

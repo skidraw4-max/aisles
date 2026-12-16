@@ -26,6 +26,14 @@ export function feedSortSince(now: Date): Date {
   return new Date(now.getTime() - FEED_SORT_WINDOW_DAYS * DAY_MS);
 }
 
+/**
+ * 인기/댓글순 1차 조회(최근 N일)가 0건이면 윈도우 없이 재조회한다.
+ * LAB 등 오래된 글만 있는 복도에서 빈 상태로 오인되는 것을 막는다.
+ */
+export function feedSortNeedsUnwindowedFallback(windowedCandidateCount: number): boolean {
+  return windowedCandidateCount === 0;
+}
+
 function num(n: unknown): number {
   return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0;
 }

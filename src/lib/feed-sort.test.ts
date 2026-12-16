@@ -5,6 +5,7 @@ import {
   FEED_SORT_WINDOW_DAYS,
   feedPopularityScore,
   feedSortHref,
+  feedSortNeedsUnwindowedFallback,
   feedSortSince,
   paginateSorted,
   parseFeedSort,
@@ -120,4 +121,10 @@ test('feedSortHref keeps the corridor, drops sort for latest, ignores unrelated 
   assert.equal(feedSortHref('', 'comments'), '/?sort=comments');
   assert.equal(feedSortHref('', 'latest'), '/');
   assert.equal(feedSortHref('category=GALLERY&sort=comments&utm=x', 'popular'), '/?category=GALLERY&sort=popular');
+});
+
+test('feedSortNeedsUnwindowedFallback: only when the 7-day window returned zero candidates', () => {
+  assert.equal(feedSortNeedsUnwindowedFallback(0), true);
+  assert.equal(feedSortNeedsUnwindowedFallback(1), false);
+  assert.equal(feedSortNeedsUnwindowedFallback(12), false);
 });

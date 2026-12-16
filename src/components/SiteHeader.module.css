@@ -15,6 +15,7 @@
 .inner {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 1rem 1.25rem;
   max-width: var(--aisle-max);
   margin: 0 auto;
@@ -202,6 +203,8 @@
 
 /* 퀘이사존식 세그먼트 탭 (상단 복도) — 한글 메뉴, 가독성 우선 */
 .navQuasi {
+  flex: 1 1 auto;
+  min-width: 0;
   flex-wrap: nowrap;
   gap: 2px;
   padding: 6px;
@@ -212,6 +215,12 @@
   background: rgba(15, 17, 26, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+@media (min-width: 1280px) {
+  .navQuasi {
+    overflow-x: hidden;
+  }
 }
 
 .navLinkQuasi {
@@ -264,10 +273,17 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.5rem 0.75rem;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
+}
+
+@media (min-width: 1280px) {
+  .navLinkQuasi {
+    padding: 0.45rem 0.5rem;
+    font-size: 0.95rem;
+  }
 }
 
 .search {

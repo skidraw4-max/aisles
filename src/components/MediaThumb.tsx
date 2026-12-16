@@ -1,5 +1,8 @@
+'use client';
+
 import type { CSSProperties } from 'react';
 import Image from 'next/image';
+import { useState } from 'react';
 import styles from '@/app/(root)/page.module.css';
 
 type Props = {
@@ -30,7 +33,35 @@ function isVideoUrl(url: string) {
 
 const DEFAULT_CARD_SIZES = '(max-width: 479px) 100vw, (max-width: 959px) 50vw, 25vw';
 
-/** R2 등 URL이 이미지/영상인지 확장자로 구분해 표시 */
+function MediaFallback({ className, intrinsic }: { className: string; intrinsic: boolean }) {
+  return (
+    <div
+      className={className}
+      style={{
+        background: 'linear-gradient(145deg, #1e293b 0%, #334155 55%, #0f172a 100%)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: intrinsic ? '100%' : undefined,
+        minHeight: intrinsic ? '12rem' : undefined,
+      }}
+      aria-hidden
+    >
+      <span
+        style={{
+          fontSize: '0.75rem',
+          fontWeight: 600,
+          letterSpacing: '0.04em',
+          color: 'rgba(226, 232, 240, 0.72)',
+        }}
+      >
+        IMAGE
+      </span>
+    </div>
+  );
+}
+
+/** R2 등 URL이 이미지/영상인지 확장자로 구분해 표시. 로드 실패 시 검은 박스 대신 플레이스홀더. */
 export function MediaThumb({
   url,
   alt,
@@ -42,9 +73,14 @@ export function MediaThumb({
   priority = false,
   sizes,
 }: Props) {
+  const [failed, setFailed] = useState(false);
   const base = intrinsic ? styles.mediaFillIntrinsic : styles.mediaFill;
   const cn = [base, className].filter(Boolean).join(' ');
   const fit: CSSProperties = { objectFit, objectPosition };
+
+  if (failed || !url.trim()) {
+    return <MediaFallback className={cn} intrinsic={intrinsic} />;
+  }
 
   if (isVideoUrl(url)) {
     return (
@@ -57,6 +93,7 @@ export function MediaThumb({
         controls={videoControls}
         preload={priority ? 'auto' : 'metadata'}
         aria-label={alt}
+        onError={() => setFailed(true)}
       />
     );
   }
@@ -71,6 +108,7 @@ export function MediaThumb({
         style={fit}
         sizes={sizes ?? DEFAULT_CARD_SIZES}
         priority={priority}
+        onError={() => setFailed(true)}
       />
     );
   }
@@ -85,6 +123,7 @@ export function MediaThumb({
       style={{ ...fit, width: '100%', height: 'auto' }}
       sizes={sizes ?? '(max-width: 960px) 100vw, 960px'}
       priority={priority}
+      onError={() => setFailed(true)}
     />
   );
 }

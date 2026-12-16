@@ -221,6 +221,29 @@
   letter-spacing: 0;
 }
 
+.checkLabel {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0.15rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #a1a1aa;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.checkLabel input {
+  margin-top: 0.15rem;
+  flex-shrink: 0;
+}
+
+.checkLabel a {
+  color: #c4b5fd;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .googleBtn {
   display: flex;
   align-items: center;

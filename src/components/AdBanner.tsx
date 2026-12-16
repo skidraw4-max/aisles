@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { isCapacitorNative } from '@/lib/capacitor-oauth';
 import {
   getKakaoAdfitMainBannerUnitId,
   getKakaoAdfitUnitId,
@@ -11,6 +10,7 @@ import {
   KAKAO_LEADERBOARD_MOBILE_HEIGHT,
   KAKAO_LEADERBOARD_MOBILE_WIDTH,
 } from '@/lib/kakao-adfit';
+import { AD_EMPTY_COLLAPSE_MS, adSlotLooksFilled } from '@/lib/ad-slot-fill';
 import { KakaoAdSlot } from '@/components/KakaoAdSlot';
 import styles from './AdBanner.module.css';
 
@@ -52,8 +52,9 @@ function resolveKakaoSize(
 }
 
 /**
- * 웹 전용 배너 — Kakao AdFit(인피드·리더보드).
- * ba.min.js는 KakaoAdFitLoader가 ins 뒤에 1회 주입. Capacitor 네이티브는 NativeAdSlot.
+ * Kakao AdFit 배너 — 웹 브라우저와 Capacitor WebView 모두에서 같은 슬롯을 사용합니다.
+ * ba.min.js는 KakaoAdFitLoader가 ins 뒤에 1회 주입합니다.
+ * 충전되지 않으면 빈 '광고' 박스를 접습니다.
  */
 export function AdBanner({
   variant = 'kakao-infeed',
@@ -63,9 +64,10 @@ export function AdBanner({
   remountKey,
 }: Props) {
   const scalerRef = useRef<HTMLDivElement>(null);
+  const slotHostRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   const [isCompactLeaderboard, setIsCompactLeaderboard] = useState(false);
-  const isNative = isCapacitorNative();
+  const [collapsed, setCollapsed] = useState(false);
   const isLeaderboard = variant === 'kakao-leaderboard';
   const resolvedKakao = isKakaoVariant(variant)
     ? resolveKakaoSize(variant, adUnit, width, height)
@@ -80,7 +82,7 @@ export function AdBanner({
   const shouldScaleLeaderboard = isLeaderboard && !isCompactLeaderboard;
 
   useEffect(() => {
-    if (isNative || !isLeaderboard) return;
+    if (!isLeaderboard) return;
     const scaler = scalerRef.current;
     if (!scaler) return;
     const outer = scaler.parentElement;
@@ -103,11 +105,42 @@ export function AdBanner({
     const observer = new ResizeObserver(updateLayout);
     observer.observe(outer);
     return () => observer.disconnect();
-  }, [isNative, isLeaderboard]);
+  }, [isLeaderboard]);
 
-  if (isNative) return null;
+  useEffect(() => {
+    setCollapsed(false);
+    const host = slotHostRef.current;
+    if (!host) return;
+
+    const check = () => {
+      if (adSlotLooksFilled(host)) {
+        setCollapsed(false);
+        return true;
+      }
+      return false;
+    };
+
+    if (check()) return;
+
+    const interval = window.setInterval(() => {
+      if (check()) window.clearInterval(interval);
+    }, 800);
+    const timeout = window.setTimeout(() => {
+      window.clearInterval(interval);
+      if (!adSlotLooksFilled(host)) setCollapsed(true);
+    }, AD_EMPTY_COLLAPSE_MS);
+
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(timeout);
+    };
+  }, [remountKey, kakaoUnit, slotWidth, slotHeight]);
 
   if (variant === 'adsense') {
+    return null;
+  }
+
+  if (collapsed) {
     return null;
   }
 
@@ -125,6 +158,7 @@ export function AdBanner({
       {isLeaderboard ? (
         <div
           className={`${styles.leaderboardWrap} ${isCompactLeaderboard ? styles.leaderboardWrapCompact : ''}`}
+          ref={slotHostRef}
         >
           <div
             className={styles.leaderboardOuter}
@@ -148,7 +182,7 @@ export function AdBanner({
           </div>
         </div>
       ) : (
-        <div className={styles.wrap}>
+        <div className={styles.wrap} ref={slotHostRef}>
           <div className={styles.card} role="complementary" aria-label="광고">
             <div className={styles.slot}>{insSlot}</div>
           </div>

@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { normalizePostTagsInput } from '@/lib/post-tags';
 import { type SearchCorridor, searchCorridorToCategory } from '@/lib/search-corridor';
+import { stripMarkdownMarkers } from '@/lib/strip-markdown';
 import { corridorLabel, getAllUiLabels } from '@/lib/ui-config';
 import type { Category, Prisma } from '@prisma/client';
 
@@ -77,12 +78,9 @@ export async function searchPosts(params: SearchPostsParams): Promise<SearchPost
   const ui = await getAllUiLabels();
 
   return posts.map((p) => {
+    const plain = p.content ? stripMarkdownMarkers(p.content) : '';
     const snippet =
-      p.content && p.content.length > 0
-        ? p.content.length > 160
-          ? `${p.content.slice(0, 160)}…`
-          : p.content
-        : null;
+      plain.length > 0 ? (plain.length > 160 ? `${plain.slice(0, 160)}…` : plain) : null;
     return {
       id: p.id,
       title: p.title,

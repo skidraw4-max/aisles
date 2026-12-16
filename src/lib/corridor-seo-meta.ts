@@ -21,9 +21,9 @@ const CORRIDOR_SEO: Partial<Record<Category, CorridorSeoMeta>> = {
       '커뮤니티가 만든 AI 창작 결과물을 모아 보는 AIsle 쇼케이스입니다. 이미지·영상·실험작을 둘러보고 영감을 얻거나 자신의 작품을 공유해 보세요.',
   },
   LOUNGE: {
-    title: 'LOUNGE — AI 트렌드 뉴스·인사이트 | AIsle',
+    title: 'AI NEWS — 해외 AI 뉴스 한국어 요약 | AIsle',
     description:
-      '글로벌 AI 뉴스와 핵심 인사이트를 한곳에 모은 AIsle AI 트렌드 복도입니다. 바쁜 하루에도 놓치기 쉬운 변화를 빠르게 훑어보세요.',
+      '글로벌 AI·테크 뉴스를 한국어로 빠르게 읽는 AIsle AI NEWS입니다. 바쁜 하루에도 놓치기 쉬운 변화를 한곳에서 훑어보세요.',
   },
   GOSSIP: {
     title: 'GOSSIP — AI 커뮤니티 이야기 | AIsle',
