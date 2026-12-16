@@ -13,7 +13,14 @@ import { formatKstShort } from './review-summary-format';
 export function ImprovementCycle({ view }: { view: JuryConsoleView }) {
   const committee = projectCommitteeHome(view);
   const board = projectDashboard(view);
-  const next = homeNextAction(board);
+  const next = board.available
+    ? homeNextAction(board)
+    : {
+        title: '홈을 불러올 수 없어요',
+        description: '잠시 후 다시 시도해 주세요.',
+        label: '결과 보기',
+        href: '/reviews',
+      };
   const counts = board.available
     ? [
         {
